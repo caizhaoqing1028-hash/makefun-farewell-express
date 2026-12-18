@@ -5,6 +5,7 @@ import {couple} from './couple.js';
 import {crewBook} from '../data/conductors.js';
 import {reserveFor} from '../ai/reserveTicket.js';
 import {together} from '../data/letters.js';
+import {retryLesson} from '../ai/planHint.js';
 
 export const HANDS = 7;
 const allIds = deck.map(c=>c.id);
@@ -29,7 +30,7 @@ export function newDuel({seed,foe=0,carry=null,lesson=false,hands=HANDS},opts={}
   const pack = shuffle(allIds.filter(id=>!lead.includes(id)),seed);
   if (lesson) pack.unshift(...lead);
   else if (carry) pack.splice(6,0,carry);
-  const limit = opts.noSwitch ? 0 : opts.limit ?? [6,5,5,4,4,3,3,2][foe];
+  const limit = opts.noSwitch ? 0 : opts.limit ?? [6,5,5,4,4,3,3,2,5,4,3,2][foe];
   const s = {seed,foe,carry,bond:ticket(carry)?.suit||null,lesson,hands,
     punches:limit,rivalPunches:limit,limit,aboard:[],theirRiders:[],
     rail:pack.splice(0,6),hand:pack.splice(0,5),crew:pack.splice(0,5),
@@ -50,6 +51,7 @@ export function depart(s,move,opts={}) {
   const points = [s.points[0]+f.you.points,s.points[1]+f.rival.points];
   const riders = [s.riders[0]+f.you.taken.length,s.riders[1]+f.rival.taken.length];
   const record = {...f,points,before:s.rail,order:s.order,reason:s.reason,rivalTrade:s.rivalTrade};
+  if (f.margin<0)record.lesson=retryLesson(s,f);
   const log = [...s.log,record];
   const remaining = s.remaining-1;
   const punches = s.punches-Number(!!f.trade)+f.refunds;

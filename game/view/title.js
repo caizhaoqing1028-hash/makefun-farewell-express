@@ -1,6 +1,7 @@
 import {c,art,colors as P,grad,rect,disc,line,text,glint,shade,cameo,ruleLine} from './ink.js';
 import {button,toggleAudio,tool} from './controls.js';
 import {embers} from '../fx/dealFlipSnap.js';
+import {grandLine} from '../data/conductors.js';
 
 function word(str,x,y,size,w,face,tracking) {
   c.save();
@@ -35,22 +36,26 @@ export function title(u,t) {
   glint(x,301,20,P.gold);
   text('Take the lost souls home before dawn.',x,344,24,P.cream,'center',559,'italic',500);
   text('Every ticket you play returns on their side.',x,376,22,'#8ce7d3','center',566,'serif',600);
-  button(u,'start',u.saved?'CONTINUE JOURNEY':'START JOURNEY',116,415,424,69,'gold','ENTER');
-  button(u,'rules','HOW TO PLAY',116,500,206,46);
-  button(u,'quick','QUICK DUEL',334,500,206,46);
-  if(u.saved)tool(u,'fresh','New journey',245,553,166);
-  const bottom=642;
-  const cleared=u.saved?.leg||0;
-  line([[100,bottom],[588,bottom]],'#d8a55a',3);
-  for(let i=0;i<5;i++){
-    const px=100+i*122;
-    if(i<4)glint(px+61,bottom,7);
-    const foe=u.saved?.path[i]??[0,1,3,5,7][i];
-    cameo(foe+1,px,bottom,i===cleared?32:26,i<cleared?P.mint:i===cleared?P.gold:'#ba9363');
-    text(i<cleared?'HOME':i===4?'DAWN':'STOP '+(i+1),px,690,13,i<cleared?P.mint:P.cream,'center',112,'sans',700,1);
+  button(u,'start',u.saved?'CONTINUE':'START',85,410,229,72,'gold',u.saved?'STOP '+(u.saved.leg+1)+' / 5':'5 STOPS   ·   ENTER');
+  button(u,'grand',u.grandSave?'RESUME':'GRAND LINE',331,410,240,72,'plain',u.grandSave?'STOP '+(u.grandSave.leg+1)+' / 12':'12 STOPS');
+  button(u,'rules','HOW TO PLAY',85,497,229,49);
+  button(u,'quick','QUICK DUEL',331,497,240,49);
+  if(u.saved)tool(u,'fresh','New 5-stop journey',101,556,196);
+  if(u.grandSave)tool(u,'fresh:grand','New Grand Line',354,556,196);
+  const bottom=656;
+  const path=u.grandSave?.path||[];
+  rect(0,591,1280,129,grad(591,129,'#02101700','#021017da','#021017fb'));
+  line([[58,bottom],[828,bottom]],'#d8a55a',3);
+  for(let i=0;i<grandLine.length;i++){
+    const px=58+i*70;
+    const foe=grandLine[i];
+    const met=u.book.met.includes(foe);
+    const current=foe===path.at(-1);
+    cameo(foe+1,px,bottom,current?31:26,path.includes(foe)?P.mint:met?P.gold:'#ba9363');
+    if(current)glint(px,612,10);
   }
-  button(u,'album','PASSENGERS   '+u.book.seen.length+' / 36',932,641,297,50);
-  button(u,'mail','LETTERS   '+u.book.letters.length+' / 18',697,641,217,50);
+  text('12 CONDUCTORS    •    36 ILLUSTRATED TICKETS    •    18 LETTERS HOME',443,702,16,P.cream,'center',824,'sans',750,1.5);
+  button(u,'album','PASSENGERS   '+u.book.seen.length+' / 36',898,605,334,45);
+  button(u,'mail','LETTERS   '+u.book.letters.length+' / 18',898,660,334,45);
   toggleAudio(u,1232,46);
-  text('8 conductors  ·  5 stops  ·  '+u.book.runs+' journeys home',971,617,18,P.cream,'center',468);
 }

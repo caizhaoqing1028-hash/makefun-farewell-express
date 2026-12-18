@@ -3,7 +3,7 @@ import {connect} from './view/dragAndKeys.js';
 import {clearPlan,select,tradeAt,hint,undo,stage} from './rules/stageUndo.js';
 import {depart} from './rules/departure.js';
 import {readBook,keepBook,startRun,atStation,onward,mementos,recordTickets} from './data/journey.js';
-import {crewBook,route} from './data/conductors.js';
+import {crewBook,destinations,terminus} from './data/conductors.js';
 import {sound,mute} from './fx/whistle.js';
 import {lightLamps,resize,text,colors as P,plaque,canvas} from './view/ink.js';
 import {label,ticket} from './cards/passengers.js';
@@ -16,7 +16,7 @@ import {overlay} from './view/ledger.js';
 import {arrival,crossroads} from './view/arrival.js';
 
 const book=readBook();
-const u={page:'title',book,saved:book.last,muted:!!book.muted,targets:[],modal:null,stack:[],
+const u={page:'title',book,saved:book.last,grandSave:book.grandSave||null,muted:!!book.muted,targets:[],modal:null,stack:[],
   focus:null,hover:null,shelf:0,guide:0,banner:null,anim:null};
 const status=document.getElementById('status');
 const now=()=>performance.now();
@@ -30,7 +30,7 @@ function say(msg,ms=2200) {
 function describe() {
   const {s,profile,modal,page}=u;
   const summaries={title:'Farewell Express. Enter to start. Press ? for rules.',
-    route:'Choose next station and passenger.',home:'Home. All five stations reached.'};
+    route:'Choose next station and passenger.',home:'Home. All '+(u.run?.grand?'twelve':'five')+' stations reached.'};
   let state=modal?'Open '+modal:summaries[page];
   if(!state && page==='result')state=({win:'Victory',loss:'Defeat',draw:'Draw'})[s.result]+
     '. You '+s.points[0]+', '+profile.name+' '+s.points[1]+'.';
@@ -83,15 +83,16 @@ function begin(run) {
   } else if (!u.s.log.length)say(u.profile.story,3700);
 }
 
-function start(continueRun,number) {
-  if(continueRun&&u.saved) {
-    try { begin(u.saved);return; } catch {
-      u.page='title';u.saved=null;
+function start(continueRun,number,grand=false) {
+  const saveKey=grand?'grandSave':'saved';
+  if(continueRun&&u[saveKey]) {
+    try { begin(u[saveKey]);return; } catch {
+      u.page='title';u[saveKey]=null;
       say('This saved ticket is unreadable. Start a new journey.');
       return;
     }
   }
-  begin(startRun(null,number===undefined&&!u.book.lesson,number));
+  begin(startRun(null,!grand&&number===undefined&&!u.book.lesson,number,grand));
   u.book.lesson=true;keepBook(u);
 }
 
@@ -120,7 +121,7 @@ function finish(t) {
     if(after.result==='win') {
       u.book.wins++;
       u.book.best=Math.max(u.book.best,after.points[0]);
-      if(!u.run.quick&&u.run.leg===4)u.book.runs++;
+      if(terminus(u.run))u.book.runs++;
     }
     sound(after.result);
   } else {
@@ -148,8 +149,8 @@ function back() {
 }
 
 function toTitle() {
-  if(u.page==='home'||(!u.run?.quick&&u.s?.result==='win'&&u.run?.leg===4)) {
-    u.saved=null;keepBook(u);
+  if(u.page==='home'||(u.s?.result==='win'&&terminus(u.run))) {
+    u[u.run.grand?'grandSave':'saved']=null;keepBook(u);
   }
   u.modal=null;u.stack=[];u.page='title';clearPlan(u);
 }
@@ -165,8 +166,9 @@ function act(key) {
   if(!['commit','start','hand','trade','car'].includes(action))sound('tap');
   switch(action) {
     case 'start': start(true);break;
-    case 'fresh':u.pendingSeed=undefined;showModal('fresh');break;
-    case 'replace':start(false,u.pendingSeed);break;
+    case 'grand':start(true,undefined,true);break;
+    case 'fresh':u.pendingGrand=arg==='grand';u.pendingSeed=undefined;showModal('fresh');break;
+    case 'replace':start(false,u.pendingSeed,u.pendingGrand);break;
     case 'practice':begin(startRun(0,true,776));break;
     case 'rules':showModal('rules');break;
     case 'combos':showModal('rules');u.guide=1;break;
@@ -192,8 +194,9 @@ function act(key) {
     case 'erase':u.trainNo='';break;
     case 'line':
       u.pendingSeed=Number(u.trainNo);
-      if (u.saved)showModal('fresh');
-      else start(false,u.pendingSeed);
+      u.pendingGrand=arg==='grand';
+      if (u.pendingGrand?u.grandSave:u.saved)showModal('fresh');
+      else start(false,u.pendingSeed,u.pendingGrand);
       break;
     case 'train':
       if(arg==='backspace')u.trainNo=u.trainNo.slice(0,-1);
@@ -217,7 +220,7 @@ function act(key) {
     case 'title':toTitle();break;
     case 'route':
       if(arg!==undefined){u.nextFoe=Number(arg);break;}
-      u.page='route';u.nextFoe=route[u.run.leg+1][0];u.guest=mementos(u.s)[0];break;
+      u.page='route';u.nextFoe=destinations(u.run)[0];u.guest=mementos(u.s)[0];break;
     case 'guest':u.guest=arg;break;
     case 'travel':begin(onward(u.run,u.nextFoe,u.guest));break;
     case 'home':u.page='home';break;

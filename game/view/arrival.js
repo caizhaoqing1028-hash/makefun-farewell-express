@@ -1,6 +1,6 @@
 import {c,colors as P,art,text,grad,rect,line,plaque,glint,ruleLine,cameo,disc} from './ink.js';
 import {card} from '../cards/paintTickets.js';
-import {crewBook,route} from '../data/conductors.js';
+import {crewBook,destinations,terminus,stopCount} from '../data/conductors.js';
 import {ticket,suits,label} from '../cards/passengers.js';
 import {clamp,smooth,embers} from '../fx/dealFlipSnap.js';
 import {button,hit,tool} from './controls.js';
@@ -16,7 +16,7 @@ function closingLine(f,side) {
 function results(u,t) {
   const {s,run,profile}=u;
   const won=s.result==='win',draw=s.result==='draw';
-  const final=won&&!run.quick&&run.leg===4;
+  const final=won&&terminus(run);
   const time=(t-u.endAt)/1000;
   const last=s.log.at(-1);
   const accent=won?P.gold:draw?P.cream:P.red;
@@ -55,7 +55,7 @@ function results(u,t) {
     'The lanterns of '+profile.station+' burn again.'):
     draw?'An even fare. The station calls for another duel.':
     profile.name+' has taken the last light of '+profile.station+'.';
-  text(profile.station.toUpperCase()+'   •   '+(run.quick?'QUICK DUEL':'STOP '+(run.leg+1)+' / 5'),mid,56,18,P.cream,'center',580,'sans',700,3);
+  text(profile.station.toUpperCase()+'   •   '+(run.quick?'QUICK DUEL':'STOP '+(run.leg+1)+' / '+stopCount(run)),mid,56,18,P.cream,'center',580,'sans',700,3);
   c.save();c.translate(mid,132);
   const size=.82+.18*smooth(time/.49)+.04*Math.sin(Math.PI*clamp(time/.45));
   c.scale(size,size);
@@ -80,14 +80,16 @@ function results(u,t) {
       card(id,mid+d*101,411+5*d*d,94,d*.092,P.gold);
     });
     text('Hand '+(s.log.indexOf(best)+1)+'   ·   '+closingLine(best,'you')+'   vs   +'+best.rival.points,mid,510,24,P.gold,'center',545);
-    text(final?'All five stations shine. A new line awaits.':'Brought home   ·   '+ids.map(id=>ticket(id).name).join(', '),
+    text(final?'All '+stopCount(run)+' stations shine. A new line awaits.':'Brought home   ·   '+ids.map(id=>ticket(id).name).join(', '),
       mid,546,18,P.cream,'center',535);
   } else {
     text('LAST TRAIN     '+profile.name.toUpperCase()+'  +'+last.rival.points+'    /    YOU  +'+last.you.points,mid,463,18,P.cream,'center',578);
     const swing=s.log.reduce((a,b)=>a.margin<=b.margin?a:b);
     text('Hand '+(s.log.indexOf(swing)+1)+'   ·   '+profile.name+' played '+closingLine(swing,'rival'),mid,503,24,accent,'center',594);
-    text(label(swing.reply)+' took '+swing.rival.taken.map(id=>ticket(id).name).join(', ')+'    /    '+swing.margin+' net',
-      mid,541,20,P.cream,'center',580);
+    const fix=swing.lesson;
+    const tip=fix?'Try '+fix.move+'   ·   improve by '+fix.gain:
+      label(swing.reply)+' took '+swing.rival.taken.map(id=>ticket(id).name).join(', ')+'    /    '+swing.margin+' net';
+    text(tip,mid,541,20,fix?P.mint:P.cream,'center',580);
   }
   const go=won?(final?'JOURNEY HOME':run.quick?'NEW DUEL':'NEXT STATION'):draw?'REMATCH':'RETRY';
   button(u,won?(final?'home':run.quick?'quick':'route'):'retry',go,mid-193,578,386,65,'gold');
@@ -100,8 +102,12 @@ export function crossroads(u,t) {
   c.drawImage(art.valley,0,0,1280,720);
   rect(0,0,1280,720,'#041117bf');
   embers(t,43,true);
-  const options=route[u.run.leg+1];
-  heading('The next station','Choose a destination and one passenger to ride with you.');
+  const options=destinations(u.run);
+  const fork=options.length>1;
+  heading(u.run.grand?'Grand Line    ·    '+(u.run.leg+2)+' / 12':'The next station',
+    !fork?'Pick a passenger for the next duel.':u.run.grand?
+    'Visit both stations. Choose the first and bring one passenger along.':
+    'Choose a destination and one passenger to ride with you.');
   for(const [i,id] of options.entries()){
     const x=640+(i-(options.length-1)/2)*505;
     const chosen=u.nextFoe===id,p=crewBook[id];
@@ -110,7 +116,7 @@ export function crossroads(u,t) {
     cameo(id+1,x-161,267,52,chosen?P.mint:P.gold);
     text(p.station,x-86,227,26,P.cream,'left',304,'serif');
     text(p.name+'  ·  '+p.style,x-86,263,17,P.gold,'left',299);
-    text(chosen?'SELECTED':'TAKE THIS LINE',x-86,303,15,chosen?P.mint:P.soft,'left',260);
+    text(u.run.grand&&fork?(chosen?'FIRST STOP':'THEN'):(chosen?'SELECTED':'TAKE THIS LINE'),x-86,303,15,chosen?P.mint:P.soft,'left',260);
   }
   const list=mementos(u.s);
   list.forEach((id,i)=>{
@@ -135,12 +141,14 @@ export function arrival(u,t) {
   text('Pip hangs up the cap. At last, a ticket with no return.',370,211,26,P.cream,'center',675,'italic',600);
   ruleLine(108,258,519);
   u.run.path.forEach((id,i)=>{
-    const x=119+i*123;
-    cameo(id+1,x,345,46);
-    text(crewBook[id].name,x,418,19,P.cream);
-    text(u.run.totals[i].join(' – '),x,454,19,P.gold);
+    const grand=u.run.grand;
+    const x=grand?91+(i%6)*108:119+i*123;
+    const y=grand?309+121*Math.floor(i/6):345;
+    cameo(id+1,x,y,grand?29:46);
+    text(crewBook[id].name,x,y+(grand?45:73),grand?16:19,P.cream);
+    text(u.run.totals[i].join(' – '),x,y+(grand?66:109),grand?16:19,P.gold);
   });
-  text('Five stations  ·  '+u.run.totals.reduce((a,b)=>a+b[0],0)+' fare  ·  '+u.book.seen.length+' passengers met',370,532,23,P.mint,'center',670);
+  text(stopCount(u.run)+' stations  ·  '+u.run.totals.reduce((a,b)=>a+b[0],0)+' fare  ·  '+u.book.seen.length+' passengers met',370,544,23,P.mint,'center',670);
   button(u,'title','RETURN TO TITLE',165,597,408,71,'gold');
   embers(t,58,true);
 }

@@ -31,7 +31,9 @@ The moon line above fell from +4 to −5 without the switch. Turning the train r
 
 The 36 illustrated tickets have distinct suit and number combinations. Their powers follow the same visible rules. Each has a pen pal among the other 35. Bringing both home in the same duel unlocks one of 18 letters and refills a spent swap, up to the station limit. One rescued passenger can travel on to the next station. A matching pull of at least two cars in their suit earns two more fare there.
 
-There are eight conductors over five stops with three forks. A rival can have a second, visible reservation that activates on a declared trigger only if it improves their solo pull. Resolve priority and competing stops after that. The first rival has no backup.
+The short journey has eight possible conductors over five stops with three forks. The Grand Line adds four conductors and visits all twelve once. Its five junctions each let you choose which of two rivals to meet first. That order matters because the new bond comes from the last train you pulled. A rival can have a second, visible reservation that activates on a declared trigger only if it improves their solo pull. Resolve priority and competing stops after that. The first rival has no backup.
+
+Skiff fishes for pairs. Ember leaps across the centre when a switch opens a fourth seat. Cairn prefers a counter to your past plays and can pivot on a lost lead. Iskra leaves cheap tickets and checks a backup when you play a six or higher. Once a duel is over, a lost hand in the log shows an alternative if one improved its immediate margin. That comparison never promises a different final result.
 
 Reproduce the cover on journey 1957. Play hand slots 2, 4, 1 in succession. Trade Fern for Figaro at the right end. Rook has seen two Bells and has a Leaf 3. A Leaf 8 ends that route immediately. The rescued Bell 8 pulls through Bell 7 to a fourth car. Score 2 + 7 + 7 + 2 + 3 for a pair, against 8. Give up an 8 and get a 3 on the turn.
 

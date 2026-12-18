@@ -7,7 +7,8 @@ Original art direction and in-game graphics for Farewell Express. The painted pl
 | game/art/farewell.webp | Pip's farewell run, title painting |
 | game/art/valley.webp | Cinder Pier and the bridge, playfield |
 | game/art/engines.webp | Two opposed express locomotives, transparent atlas |
-| game/art/conductors.webp | Pip and the eight night conductors, nine portraits |
+| game/art/conductors.webp | Pip and the eight short-line conductors, nine portraits |
+| game/art/nightcrew.webp | Skiff, Ember, Cairn and Iskra, four additional Grand Line rivals |
 | game/art/sun.webp | Nine amber passenger portraits |
 | game/art/bell.webp | Nine scarlet passenger portraits |
 | game/art/moon.webp | Nine indigo passenger portraits |

@@ -78,7 +78,20 @@ export function railRoutes(u,b,threat,t) {
   const cap=(f?.diverted?'REROUTE':rName)+'  +'+(diff?threat.points+' → +':'')+risk.points;
   const rightX=Math.min(962,(carX(6-rightCount)+carX(5))/2);
   signal(rightX,158,cap,P.red,diff?218:160);
-  if((!f && rightCount<4) || (leftCount<=3 && rightCount<=3 && leftCount+rightCount<6)) {
+  const lead=u.s.points[0]-u.s.points[1];
+  if(f && lead<0 && lead+f.margin>0) {
+    const edge=Math.max(316,(carX(0)+carX(leftCount-1))/2)+(mine.express?92:67);
+    const bound=rightX-(diff?109:80);
+    if(bound-edge>=174){
+      const x=(edge+bound)/2;
+      c.save();
+      shade('#ffac3077',9,0);
+      plaque(x-79,136,158,35,grad(136,35,'#fff3b9','#ffc353'),P.gold,13);
+      c.shadowColor='transparent';
+      text('TAKE THE LEAD',x,154,18,'#2f1707','center',139,'sans',900,.5);
+      c.restore();
+    }
+  } else if((!f && rightCount<4) || (leftCount<=3 && rightCount<=3 && leftCount+rightCount<6)) {
     text('◆',640,163,15,P.gold);
   }
 }
@@ -106,7 +119,7 @@ export function coaches(u,b,threat,t) {
     const reunion=!u.s.aboard.includes(rail[i]) &&
       (u.s.aboard.includes(buddy) || (mine&&f.you.taken.includes(buddy)));
     if(isStop||f?.trade?.at===i||safe||reunion) {
-      const word=tag?'SWAP HERE':u.trade?.at===i?'SWAPPED':isStop?'SWAP  '+keys[i]:safe?'SAVED':'LETTER';
+      const word=tag?'SWAP':u.trade?.at===i?'SWAPPED':isStop?'SWAP  '+keys[i]:safe?'SAVED':'LETTER';
       const ink=safe&&!isStop&&u.trade?.at!==i?P.mint:P.gold;
       plaque(x-44,352,88,23,ink,'#36200c',5);
       text(word,x,364,14,P.ink,'center',80);
@@ -136,7 +149,7 @@ export function dragTicket(u,b,t) {
   const direction=aimed<3?-1:1;
   const parked=b.swapping?carX(aimed)+direction*22:Math.min(1165,Math.max(115,x));
   const cx=mix(x,parked,lift);
-  const cy=mix(Math.max(446,Math.min(620,y)),b.swapping?carY+5:Math.max(244,y),lift);
+  const cy=mix(Math.max(446,Math.min(620,y)),b.swapping?carY-1:Math.max(244,y),lift);
   c.save();
   const near=aimed<3?247:1032;
   const tail=b.swapping?{x:cx,y:cy+55}:aim;
@@ -165,12 +178,14 @@ export function departMotion(u,t) {
     for(const [i,id] of line.entries()){
       const left=f.you.taken.includes(id),right=f.rival.taken.includes(id);
       const dx=left?-960:right?960:0;
-      const y=carY-(dx?Math.sin(depart*Math.PI)*16:0);
-      card(id,carX(i)+dx*depart,y,carW,0,left?P.mint:right?P.red:null);
+      const first=(left&&f.lead==='you')||(right&&f.lead==='rival');
+      const roll=smooth((age-(first?60:190)-22*(left?i:5-i))/465);
+      const y=carY-(dx?Math.sin(roll*Math.PI)*16:0);
+      card(id,carX(i)+dx*roll,y,carW,0,left?P.mint:right?P.red:null);
     }
     const rise=smooth(age/580);
     card(f.play,mix(fanX(f.hand.indexOf(f.play)),carX(0),rise),mix(560,carY,rise),125,-.1*(1-rise),P.mint);
-    card(f.reply,mix(568,carX(5),rise),mix(40,carY,rise),72+52*rise,0,P.red);
+    card(f.reply,mix(f.diverted?477:553,carX(5),rise),mix(65,carY,rise),72+52*rise,0,P.red);
   } else if(!after.result) {
     const turn=smooth((age-760)/630);
     const phase=Math.PI*turn;
@@ -183,10 +198,11 @@ export function departMotion(u,t) {
     for (const p of positions) {
       c.save();c.translate(p.x,p.y);
       c.scale(.14+.86*Math.abs(Math.cos(phase)),1);
-      card(Math.abs(turn-.5)<.24?null:p.id,0,0,carW*p.scale,Math.sin(phase)*.13);
+      const tint=p.id===f.play?P.red:p.id===f.reply?P.mint:null;
+      card(Math.abs(turn-.5)<.24?null:p.id,0,0,carW*p.scale,Math.sin(phase)*.13,tint);
       c.restore();
     }
-    signal(640,420,'TURNAROUND   ·   TICKETS CHANGE SIDES',P.gold,460);
+    signal(640,444,'TRAIN TURNS    ·    GET '+ticket(f.reply).rank+'    /    GIVE '+ticket(f.play).rank,P.gold,464);
   }
   if(age<950||after.result) {
     const s=Math.sin(Math.min(1,age/250)*Math.PI/2);

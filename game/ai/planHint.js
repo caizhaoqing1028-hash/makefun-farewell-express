@@ -34,3 +34,13 @@ export function explainMove(f) {
   const action = f.trade ? 'Swap '+label(f.trade.held)+' @'+(f.trade.at+1)+'  →  ' : '';
   return action+'Play '+label(f.play);
 }
+
+// Retain one concrete way to improve a lost hand. Recompute only from the
+// pre-play view. No later tickets enter this comparison.
+export function retryLesson(state,played) {
+  const {rail,hand,order,bond,backup,punches,aboard,limit}=state;
+  const best=choices({rail,hand,order,bond,backup,punches,aboard,limit})
+    .reduce((a,b)=>b.margin>a.margin?b:a);
+  if(best.margin<=played.margin)return null;
+  return {move:explainMove(best),gain:best.margin-played.margin,margin:best.margin};
+}

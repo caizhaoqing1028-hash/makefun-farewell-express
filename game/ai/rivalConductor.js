@@ -42,7 +42,7 @@ export function announce({rail,crew,log,remaining,profile,seed,playerSwaps,bond}
   const swaps = options.randomAI || options.noSwitch ? [null] : trades(crew,rail);
   const candidates = [];
   const [brake,thrift,express,read] = profile.weights;
-  const look=options.simpleAI?0:[0,0,.24,.46,.72,.88,.97,1.14][profile.id];
+  const look=options.simpleAI?0:[0,0,.24,.46,.72,.88,.97,1.14,.36,.64,.91,1.08][profile.id];
   const guess = habit.favorite || ticket(log.at(-1)?.play)?.suit;
   for (const trade of swaps) {
     const changed = switchCar(crew,rail,trade);
@@ -57,8 +57,12 @@ export function announce({rail,crew,log,remaining,profile,seed,playerSwaps,bond}
         + (match?read:0) + (guarded?read*0.6:0)
         + (habit.type==='push'?route.taken.length*0.5:0);
       const wobble = ((Math.imul(seed+13,candidates.length+5)>>>3)%997)/997;
-      const value = aim + wobble*profile.noise - (trade?0.3:0);
-      const reason = trap ? 'Blocking your '+suits[guess].name :
+      const specialty = profile.id===8&&route.pair ? [5,'Hunting a matched pair'] :
+        profile.id===9&&route.taken.length===4 ? [6,'Stealing the fourth car'] :
+        profile.id===10&&guess&&firstWhistle(guess+'1',order)==='rival' ? [3,'Counters your '+suits[guess].name] :
+        profile.id===11&&remaining>1&&card.rank<=3 ? [4,'Leaving a cheap return'] : null;
+      const value = aim + wobble*profile.noise - (trade?0.3:0) + (specialty?.[0]||0);
+      const reason = specialty ? specialty[1] : trap ? 'Blocking your '+suits[guess].name :
         match ? habit.text+' · counter' :
         guarded ? 'Guarding a short route' :
         route.express ? 'One apart · extra car' :

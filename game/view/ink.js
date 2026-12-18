@@ -14,7 +14,7 @@ export function onPlate(target,paint) {
 }
 
 export async function lightLamps() {
-  await Promise.all(['farewell','conductors','sun','moon','leaf','bell','valley','engines','homecoming','lastlight'].map(async name=>{
+  await Promise.all(['farewell','conductors','nightcrew','sun','moon','leaf','bell','valley','engines','homecoming','lastlight'].map(async name=>{
     const img=new Image();
     img.src='art/'+name+'.webp';
     await img.decode();
@@ -107,13 +107,16 @@ export function pip(s,x,y,r,color=suits[s].bright) {
 }
 
 export function portrait(sheet,idx,x,y,w,h,inset=4) {
-  const img=art[sheet],sw=img.naturalWidth/3,sh=img.naturalHeight/3;
-  c.drawImage(img,idx%3*sw+inset,Math.floor(idx/3)*sh+inset,sw-2*inset,sh-2*inset,x,y,w,h);
+  const n=sheet==='nightcrew'?2:3;
+  const img=art[sheet],sw=img.naturalWidth/n,sh=img.naturalHeight/n;
+  c.drawImage(img,idx%n*sw+inset,Math.floor(idx/n)*sh+inset,sw-2*inset,sh-2*inset,x,y,w,h);
 }
 
 export function cameo(index,x,y,r,color=colors.gold) {
   disc(x,y,r+4,'#07121a',color,1.5);
-  c.save();disc(x,y,r,null);c.clip();portrait('conductors',index,x-r,y-r,2*r,2*r);c.restore();
+  c.save();disc(x,y,r,null);c.clip();
+  portrait(index<9?'conductors':'nightcrew',index<9?index:index-9,x-r,y-r,2*r,2*r);
+  c.restore();
   disc(x,y,r,null,color,2);
 }
 

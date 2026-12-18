@@ -8,6 +8,7 @@ import {explainMove} from '../ai/planHint.js';
 import {engines,railRoutes,coaches,dragTicket,departMotion} from './carriages.js';
 import {fanX,fanY,deal,embers,clamp} from '../fx/dealFlipSnap.js';
 import {letters} from '../data/letters.js';
+import {stopCount} from '../data/conductors.js';
 
 function headboard(u,b,threat) {
   const {s,profile:p}=u;
@@ -16,7 +17,7 @@ function headboard(u,b,threat) {
   const turn=s.hands-s.remaining+1;
   rect(0,0,1280,141,grad(0,141,'#020f17de','#071723e8','#04151c00'));
   plaque(31,15,251,106,'#071c25ed',P.brass,12);
-  text((u.run.quick?'QUICK DUEL':'STOP '+(u.run.leg+1)+' / 5')+'     •     HAND '+turn+' / '+s.hands,156,35,16,P.gold,'center',227);
+  text((u.run.quick?'QUICK DUEL':'STOP '+(u.run.leg+1)+' / '+stopCount(u.run))+'     •     HAND '+turn+' / '+s.hands,156,35,16,P.gold,'center',227);
   text(p.station,156,65,24,P.cream,'center',220,'serif');
   for(let i=0;i<s.hands;i++){
     const x=156+(i-(s.hands-1)/2)*24;
@@ -51,16 +52,17 @@ function headboard(u,b,threat) {
   const why=f?.diverted?'Reserve fired   ·   '+s.backup.when:
     f?.saved>0?'COUNTER   ·   '+threat.taken.length+' cars → '+trail.taken.length+'   /   −'+f.saved+' fare':
     f?.saved<0?'Longer route   ·   gains '+(-f.saved):s.reason;
-  text(why,x+22,73,18,P.red,'left',427);
+  text(why,x+22,73,20,P.red,'left',427);
   let note=s.habit.text||p.style;
   if(s.backup) note=s.backup.when+'  →  '+label(s.backup.id)+' if stronger';
   if (s.habit.type==='read'&&s.reason.includes('counter')) {
     note=s.habit.text+'   →   '+label(s.order)+(s.backup?'   /   '+s.backup.when+' → '+label(s.backup.id):'');
   }
-  text(note,x+22,99,16,P.soft,'left',430);
+  text(note,x+22,99,18,P.soft,'left',430);
   cameo(p.id+1,1150,65,47,P.red);
-  text('FARE',1233,36,14,P.red,'center',72,'sans',750,1.5);
-  text(s.points[1],1233,76,46,P.cream,'center',73,'serif');
+  text('FARE',1233,25,14,P.red,'center',72,'sans',750,1.5);
+  text(s.points[1],1233,61,42,P.cream,'center',73,'serif');
+  if(f)text('→ '+(s.points[1]+f.rival.points),1234,104,22,P.red,'center',80);
 }
 
 function sidePanels(u,b,threat) {
@@ -83,7 +85,8 @@ function sidePanels(u,b,threat) {
   plaque(25,405,212,87,'#071a22ee',P.brass,11);
   cameo(0,72,449,36,P.mint);
   text('YOUR FARE',168,429,16,P.mint,'center',104);
-  text(s.points[0],168,463,41,P.cream,'center',108,'serif');
+  text(s.points[0],f?139:168,463,38,P.cream,'center',63,'serif');
+  if(f)text('→ '+(s.points[0]+f.you.points),198,465,22,P.mint,'center',67);
   text('SWAPS   '+punct+' / '+s.limit,131,518,19,P.gold,'center',210);
   text('Equal number  ⇄  any car',131,542,15,P.cream,'center',219);
   ruleLine(34,563,194);
@@ -165,7 +168,7 @@ function turnaround(f,s,x,y) {
     text((s.points[0]+f.you.points)+'   vs   '+(s.points[1]+f.rival.points),x+126,y+43,25,P.cream,'center',221,'serif');
     return;
   }
-  text('NEXT HAND   ·   TRAIN TURNS',x+125,y+12,14,P.gold,'center',237,'sans',750,1);
+  text('THEY SCORE YOUR CARD NEXT',x+125,y+11,16,P.gold,'center',242,'sans',800,.4);
   for(const [i,id] of [f.reply,f.play].entries()){
     const pass=ticket(id);
     const col=i?P.red:P.mint;
