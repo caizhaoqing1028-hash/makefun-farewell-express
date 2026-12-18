@@ -27,7 +27,7 @@ function say(msg,ms=2200) {
   status.textContent=msg;
 }
 
-function describe() {
+function describe(preview=null) {
   const {s,profile,modal,page}=u;
   const summaries={title:'Farewell Express. Enter to start. Press ? for rules.',
     route:'Choose next station and passenger.',home:'Home. All '+(u.run?.grand?'twelve':'five')+' stations reached.'};
@@ -36,14 +36,16 @@ function describe() {
     '. You '+s.points[0]+', '+profile.name+' '+s.points[1]+'.';
   if(modal==='quick')state+=' · Train '+(u.trainNo||'random');
   if(!state && page==='table'){
-    const board=switchCar(s.hand,s.rail,u.trade);
+    const board=preview||switchCar(s.hand,s.rail,u.trade);
     const name=id=>label(id)+' '+ticket(id).name;
     state='Hand '+(s.hands-s.remaining+1)+' of '+s.hands+'. You '+s.points[0]+', '+profile.name+' '+s.points[1]+
       '. Locked '+name(s.order)+'. '+(s.backup?'Reserve '+name(s.backup.id)+' on '+s.backup.when+'. ':'')+
       'Train: '+board.rail.map(name).join(', ')+'. Tickets: '+board.hand.map(name).join(', ')+
       '. Swaps '+(s.punches-Number(!!u.trade))+'.';
-    if (u.pick!==null) {
-      const f=forecast(s,{trade:u.trade,play:board.hand[u.pick]});
+    if (preview||u.pick!==null) {
+      const f=preview||forecast(s,{trade:u.trade,play:board.hand[u.pick]});
+      if(preview)state+=' Preview swap '+name(f.trade.held)+' at car '+(f.trade.at+1)+'.';
+      if(f.diverted)state+=' Reserve used: '+name(f.reply)+'.';
       state+=' Play '+name(f.play)+'. You gain '+f.you.points+', '+profile.name+' gains '+f.rival.points+
         '. Net '+f.margin+'.'+(s.remaining>1?' Give '+label(f.play)+' next.':'');
     }
@@ -53,12 +55,19 @@ function describe() {
   status.textContent=u.banner?.until>now()?u.banner.msg:state;
 }
 
+let shownSwap=null;
 function paint(t=now()) {
   u.targets=[];
+  let preview=null;
   if(u.page==='title')title(u,t);
-  else if(u.page==='table')table(u,t);
+  else if(u.page==='table')preview=table(u,t);
   else if(u.page==='route')crossroads(u,t);
   else arrival(u,t);
+  const key=preview?preview.trade.held+'@'+preview.trade.at:null;
+  if(key!==shownSwap) {
+    shownSwap=key;
+    describe(preview);
+  }
   if(u.modal)overlay(u);
   focusRing(u);
   if (u.banner?.until>t && u.page!=='table') {

@@ -107,7 +107,7 @@ export function coaches(u,b,threat,t) {
     const mine=i<(f?.you.taken.length||0);
     const danger=i>=6-(f?.rival||threat).taken.length;
     const safe=!danger && threat.taken.includes(u.s.rail[i]) && f?.saved>0;
-    const over=hit(u,'car:'+i,x-67,180,134,193,'Car '+(i+1)+' '+ticket(b.rail[i]).name);
+    const over=hit(u,'car:'+i,x-67,180,134,193,'Car '+(i+1)+' '+ticket(b.rail[i]).name+(isStop?' · Enter to swap':''));
     const tag=hover&&b.at===i;
     const bright=isStop||tag?P.gold:mine?P.mint:danger?P.red:null;
     if (!jump||i!==u.swap.at) {
@@ -118,11 +118,15 @@ export function coaches(u,b,threat,t) {
     const buddy=partner(rail[i]);
     const reunion=!u.s.aboard.includes(rail[i]) &&
       (u.s.aboard.includes(buddy) || (mine&&f.you.taken.includes(buddy)));
-    if(isStop||f?.trade?.at===i||safe||reunion) {
-      const word=tag?'SWAP':u.trade?.at===i?'SWAPPED':isStop?'SWAP  '+keys[i]:safe?'SAVED':'LETTER';
-      const ink=safe&&!isStop&&u.trade?.at!==i?P.mint:P.gold;
-      plaque(x-44,352,88,23,ink,'#36200c',5);
-      text(word,x,364,14,P.ink,'center',80);
+    const extra=mine&&f.you.express&&f.you.taken.at(-1)===rail[i];
+    const stop=mine&&f.you.matched&&f.you.stop===rail[i];
+    if(isStop||f?.trade?.at===i||safe||reunion||extra||stop) {
+      const points='+'+ticket(rail[i]).rank+' ';
+      const word=tag?'SWAP':u.trade?.at===i?'SWAPPED':isStop?'SWAP  '+keys[i]:
+        extra?points+'EXTRA':stop?points+'STOP':safe?'SAVED':(mine?points:'')+'LETTER';
+      const ink=(safe||stop||extra)&&!isStop&&u.trade?.at!==i?P.mint:P.gold;
+      plaque(x-48,352,96,23,ink,'#36200c',5);
+      text(word,x,364,15,P.ink,'center',88);
     } else if (mine||danger) {
       disc(x,363,11,P.ink,bright,1);
       text('+'+ticket(rail[i]).rank,x,363,14,bright);
@@ -130,7 +134,7 @@ export function coaches(u,b,threat,t) {
   }
   if(jump) {
     const {at,i,start}=u.swap;
-    const seat={x:carX(at),y:carY},home={x:fanX(i),y:fanY(i)-25};
+    const seat={x:carX(at),y:carY},home={x:fanX(i),y:fanY(i)-7};
     switchFlight(u.s.hand[i],home,seat,t-start,true);
     switchFlight(u.s.rail[at],seat,home,t-start,false);
   }
@@ -147,12 +151,12 @@ export function dragTicket(u,b,t) {
   // Once snapped to a switch, leave the exchanged card in the player's slot.
   // The travelling ticket follows a rail outside the forecast text.
   const direction=aimed<3?-1:1;
-  const parked=b.swapping?carX(aimed)+direction*22:Math.min(1165,Math.max(115,x));
+  const parked=b.swapping?carX(aimed)+direction*14:Math.min(1165,Math.max(115,x));
   const cx=mix(x,parked,lift);
   const cy=mix(Math.max(446,Math.min(620,y)),b.swapping?carY-1:Math.max(244,y),lift);
   c.save();
   const near=aimed<3?247:1032;
-  const tail=b.swapping?{x:cx,y:cy+55}:aim;
+  const tail=b.swapping?{x:carX(aimed),y:378}:aim;
   const path=[[start.x,start.y-76],[start.x,497],[near,497],[near,394],[tail.x,394],[tail.x,tail.y]];
   line(path,'#021115dd',7);
   c.setLineDash([9,8]);c.lineDashOffset=-t/30;
@@ -161,13 +165,13 @@ export function dragTicket(u,b,t) {
   if(b.swapping){
     card(b.f.play,start.x,start.y,125,0,P.mint);
     disc(near,394,7,hue,'#031419',2);
-    line([[tail.x-8,384],[tail.x,374],[tail.x+8,384]],hue,4);
+    line([[tail.x-8,386],[tail.x,378],[tail.x+8,386]],hue,4);
   } else {
     disc(start.x,start.y,8,hue,'#051019',4);
     dragArrow({x:cx,y:cy},aim,hue,t);
   }
   c.restore();
-  card(id,cx,cy,117+lift*2,direction*.156,hue);
+  card(id,cx,cy,117+lift*2,direction*(b.swapping ? .115 : .156),hue);
 }
 
 export function departMotion(u,t) {

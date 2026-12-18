@@ -12,7 +12,7 @@ Serve the `game` directory with any static HTTP server. For example, run `python
 
 Read the rival's exposed ticket, then look for its first matching suit from the right. Trade any ticket for an equal number on the train to shorten that route or extend yours. Select your fare and pull from the left. The paid ticket stays aboard. The train turns after each hand.
 
-Drag onto an equal number to trade, or click a hand card and then a carriage. Click **Depart** to commit. The guided deal is available under **How to play**.
+Drag onto an equal number to trade, or click a hand card and then a carriage. The numbers under each ticket show your fare minus theirs this hand. During a swap, compare the same slot before and after the trade. Check the return fare too. Click **Depart** to commit. The guided deal is available under **How to play**.
 
 For a repeatable match, choose **Quick duel**, type a train number from 0 through 999999, then pick a conductor, **5 stops** or **12 stops**. A blank number deals a fresh game. Find the current number in the log. Each conductor has their own tendencies, and the same decisions reproduce the same line.
 

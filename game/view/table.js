@@ -3,6 +3,7 @@ import {hit,tool,toggleAudio,button} from './controls.js';
 import {ticket,label,suits} from '../cards/passengers.js';
 import {card} from '../cards/paintTickets.js';
 import {pull} from '../rules/haulCombos.js';
+import {compareFares} from '../rules/planAndPreview.js';
 import {stage} from '../rules/stageUndo.js';
 import {explainMove} from '../ai/planHint.js';
 import {engines,railRoutes,coaches,dragTicket,departMotion} from './carriages.js';
@@ -29,11 +30,12 @@ function headboard(u,b,threat) {
   }
   const visible=[s.order,s.backup?.id].filter(Boolean);
   const others=s.crew.filter(id=>!visible.includes(id));
-  const x0=334;
+  const x0=s.backup?323:334;
+  const spread=s.backup?42:49;
   for(let i=0;i<others.length;i++){
-    card(null,x0+i*49,54-i*2,60,(i-2)*.05);
+    card(null,x0+i*spread,54-i*2,60,(i-2)*.05);
   }
-  text(p.name.toUpperCase()+'’S HAND',x0+24*(others.length-1),111,14,P.cream,'center',184,'sans',700,1.5);
+  text(p.name.toUpperCase()+'’S HAND',x0+spread*(others.length-1)/2,111,14,P.cream,'center',s.backup?143:184,'sans',700,1.5);
   for (let i=0;i<visible.length;i++){
     const id=visible[i], x=553-i*76;
     card(id,x,65,74,i===0?.036:-.05,id===reply?P.red:P.brass);
@@ -65,6 +67,13 @@ function headboard(u,b,threat) {
   if(f)text('→ '+(s.points[1]+f.rival.points),1234,104,22,P.red,'center',80);
 }
 
+function stub(id,x,y) {
+  const {rank,suit}=ticket(id),tone=suits[suit];
+  rect(x-29,y-16,58,32,tone.pale,5,tone.ink,1.3);
+  text(rank,x-12,y,25,tone.ink,'center',24,'serif');
+  pip(suit,x+13,y,10,tone.ink);
+}
+
 function sidePanels(u,b,threat) {
   const {s}=u;
   const f=b.f, mine=f?.you;
@@ -75,12 +84,15 @@ function sidePanels(u,b,threat) {
     const hue=right?P.red:P.mint;
     const route=right?active:mine;
     const name=right?u.profile.name.toUpperCase():'YOU';
-    const summary=route?.taken.map(id=>ticket(id).rank).join(' + ');
     plaque(x-86,157,172,93,'#051921e8',hue,12);
-    text(name,x,179,17,hue,'center',150,'sans',700,2);
-    text(route?summary+(route.points>route.base?' +'+(route.points-route.base):''):'Play a ticket',x,211,route?26:21,P.cream,'center',153,'serif');
-    text(!route?'From the left':route.express?'EXPRESS +1 CAR':!route.matched?'LOCAL ONLY':
-      route.pair?'PAIR +3':route.run?'RUN +4':route.taken.length+' CAR'+(route.taken.length===1?'':'S'),x,235,14,hue,'center',147);
+    text(name,x,173,17,hue,'center',150,'sans',700,2);
+    if(route) {
+      stub(route.id,x-46,203);
+      text(route.matched?'→':'×',x,203,22,P.cream);
+      stub(route.stop,x+46,203);
+    } else text('Play a ticket',x,203,21,P.cream,'center',153,'serif');
+    text(!route?'FROM THE LEFT':route.express?'EXPRESS +1 CAR':!route.matched?'NO MATCH · 1 CAR':
+      route.taken.length===1?'FIRST STOP':'MATCH · '+route.taken.length+' CARS',x,235,15,hue,'center',150);
   }
   plaque(25,405,212,87,'#071a22ee',P.brass,11);
   cameo(0,72,449,36,P.mint);
@@ -88,7 +100,7 @@ function sidePanels(u,b,threat) {
   text(s.points[0],f?139:168,463,38,P.cream,'center',63,'serif');
   if(f)text('→ '+(s.points[0]+f.you.points),198,465,22,P.mint,'center',67);
   text('SWAPS   '+punct+' / '+s.limit,131,518,19,P.gold,'center',210);
-  text('Equal number  ⇄  any car',131,542,15,P.cream,'center',219);
+  text(f?.trade?'NET   PLAY → SWAP':'Equal number  ⇄  any car',131,542,16,P.cream,'center',219);
   ruleLine(34,563,194);
   text('FIRST WHISTLE',131,586,15,P.gold,'center',192,'sans',800,1.4);
   ['S','L','B','M','S'].forEach((s,i)=>{
@@ -116,14 +128,14 @@ function itinerary(u,b) {
     const trade=f.trade;
     const source=trade?ticket(s.rail[trade.at]):null;
     const play=ticket(f.play);
-    const detail=(trade?'Swap '+ticket(trade.held).name+' ⇄ '+source.name+'   →   ':'')+
-      'Play '+play.name;
+    const detail=trade&&source.id===f.play?'Swap '+ticket(trade.held).name+'   →   Play '+play.name:
+      (trade?'Swap '+ticket(trade.held).name+' ⇄ '+source.name+'   →   ':'')+'Play '+play.name;
     const bonus=[f.saved>0?'BLOCK '+f.saved:'',f.you.express?'EXPRESS':'',
       f.you.pair?'PAIR +3':'',f.you.run?'RUN +4':'',f.you.bond?'BOND +2':'',
       f.mail.length?(f.refunds?'LETTER +'+f.refunds+' SWAP':'LETTER'):''].filter(Boolean);
     const note=bonus.length?bonus.join('  ·  '):f.you.matched?'Pull to '+ticket(f.you.stop).name:'No match  ·  Take first car';
     text(u.hint&&!u.drag&&!b.swapping&&b.active===u.pick?
-      (u.hint===1?'HINT   ':'ALT   ')+explainMove(f):detail,x+19,428,21,P.cream,'left',350);
+      (u.hint===1?'HINT   ':'ALT   ')+explainMove(f):detail,x+19,428,24,P.cream,'left',350);
     text(note,x+19,459,19,bonus.length?P.gold:P.soft,'left',354);
     line([[638,415],[638,471]],P.brass,1);
     turnaround(f,s,646,411);
@@ -140,8 +152,9 @@ function itinerary(u,b) {
   }
   const ready=u.pick!==null && !b.swapping && !u.anim && !u.drag;
   const left=1044;
-  button(u,'commit',u.anim?'ROLLING':b.swapping?'SWAP':ready?'DEPART':'SELECT',left,405,211,76,ready?'gold':b.swapping?'signal':'off',
-    u.anim?'TICKETS PUNCHED':b.swapping?(u.drag?'RELEASE TO TRADE':'CLICK TO TRADE'):ready?'ENTER · PUNCH TICKET':'CHOOSE A CARD');
+  const action=b.swapping?'SWAP '+ticket(b.held).rank+'s':ready?'DEPART':'SELECT';
+  button(u,'commit',u.anim?'ROLLING':action,left,405,211,76,ready?'gold':b.swapping?'signal':'off',
+    u.anim?'TICKETS PUNCHED':b.swapping?(u.drag?'RELEASE TO TRADE':'CLICK OR ENTER'):ready?'ENTER · PUNCH TICKET':'CHOOSE A CARD');
   const combos=f?.you;
   text('COMBOS',1150,517,17,P.gold,'center',192,'sans',750,2);
   for(const [i,[label,amount,active]] of [
@@ -170,22 +183,37 @@ function turnaround(f,s,x,y) {
   }
   text('THEY SCORE YOUR CARD NEXT',x+125,y+11,16,P.gold,'center',242,'sans',800,.4);
   for(const [i,id] of [f.reply,f.play].entries()){
-    const pass=ticket(id);
     const col=i?P.red:P.mint;
     const cx=x+(i?170:88);
-    rect(cx-30,y+25,60,34,suits[pass.suit].pale,5,suits[pass.suit].ink,1);
-    text(pass.rank,cx-12,y+42,25,suits[pass.suit].ink,'center',24,'serif');
-    pip(pass.suit,cx+13,y+42,10,suits[pass.suit].ink);
+    stub(id,cx,y+42);
     text(i?'GIVE':'GET',x+(i?224:28),y+43,16,col,'center',46);
   }
   text('⇄',x+129,y+42,18,P.cream);
 }
 
+const signed=n=>n>0?'+'+n:n<0?'−'+Math.abs(n):'0';
+const inkFor=n=>n>0?P.mint:n<0?P.red:P.cream;
+
+function fareStub(i,f,switched,hot) {
+  const x=fanX(i), y=700;
+  const edge=hot?P.gold:'#907344';
+  plaque(x-65,y-14,130,28,hot?'#183139':'#06171bf5',edge,6);
+  disc(x-49,y,11,hot?P.gold:'#112c30',edge);
+  text(i+1,x-49,y,15,hot?P.ink:P.cream);
+  if(switched){
+    text(signed(f.before),x-15,y,18,inkFor(f.before),'center',39);
+    text('→',x+12,y,17,P.gold);
+  } else text('NET',x-11,y,14,P.soft,'center',40,'sans',750,.8);
+  text(signed(f.margin),x+(switched?41:34),y,20,inkFor(f.margin),'center',41);
+}
+
 function hand(u,b,t) {
+  const change=b.f?.trade||u.trade;
+  const fares=compareFares(u.s,change);
   const order=[0,1,2,3,4].filter(i=>i!==b.active);
   if (b.active!=null) order.push(b.active);
   for (const i of order) {
-    const active=i===b.active,car=b.hand[i];
+    const active=i===b.active,car=fares[i].play;
     const highlight=active?P.gold:u.pick===i?P.mint:null;
     const y=fanY(i);
     const moving=u.drag?.i===i || u.swap?.i===i&&t-u.swap.start<300;
@@ -194,9 +222,14 @@ function hand(u,b,t) {
     } else {
       deal(car,i,t-u.dealtAt,active,highlight);
     }
-    if (!u.anim) hit(u,'hand:'+i,fanX(i)-70,y-97,140,193,'Ticket '+(i+1)+'  '+label(car)+'  '+ticket(car).name);
-    disc(fanX(i),700,12,P.ink,highlight||P.brass,1);
-    text(i+1,fanX(i),700,15,highlight||P.cream);
+    if (!u.anim) {
+      const row=fares[i];
+      const top=y-99;
+      hit(u,'hand:'+i,fanX(i)-70,top,140,714-top,
+        'Ticket '+(i+1)+'  '+label(row.play)+'  '+ticket(row.play).name+
+        (change?'  Before '+signed(row.before):'')+'  Net '+signed(row.margin));
+      fareStub(i,row,!!change,active);
+    }
   }
 }
 
@@ -220,4 +253,5 @@ export function table(u,t) {
     coaches(u,b,threat,t);
     dragTicket(u,b,t);
   }
+  return b.swapping&&!u.modal?b.f:null;
 }

@@ -34,3 +34,25 @@ export function choices(state, options={}) {
     return hand.map(play=>forecast(state,{trade,play},options));
   });
 }
+
+// A slot stays under the same key when its ticket changes. Compare what
+// pressing that key buys on the original train and on the proposed train.
+// Never read either hidden cards or the next deal to price a ticket.
+const faresByDeal = new WeakMap();
+export function compareFares(state,trade=null) {
+  let routes=faresByDeal.get(state);
+  if(!routes) {
+    routes=new Map();
+    faresByDeal.set(state,routes);
+  }
+  const key=trade?trade.held+'@'+trade.at:'direct';
+  if(!routes.has(key)) {
+    const {hand}=switchCar(state.hand,state.rail,trade);
+    const direct=trade?compareFares(state):null;
+    routes.set(key,hand.map((play,i)=>{
+      const f=forecast(state,{trade,play});
+      return {play,before:direct?direct[i].margin:f.margin,margin:f.margin,reply:f.reply};
+    }));
+  }
+  return routes.get(key);
+}

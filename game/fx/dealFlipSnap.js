@@ -9,18 +9,18 @@ export const carX = i=>277.5+145*i;
 export const carY = 269;
 export const carW = 123;
 export const fanX = i=>640+(i-2)*143;
-export const fanY = i=>593+4*(i-2)**2;
-export const fanAngle = i=>(i-2)*.053;
+export const fanY = i=>587+1.8*(i-2)**2;
+export const fanAngle = i=>(i-2)*.045;
 
 export function deal(id,i,ms,active=false,glow=null) {
   const t=clamp((ms-i*68)/335);
   if(!t)return;
   const sweep=1-(1-t)**3;
-  const w=active?140:132;
+  const w=active?137:132;
   const turn=Math.cos(Math.PI*smooth((t-.12)/.78));
   const bounce=Math.sin(t*4.7)*Math.sin(t*Math.PI)*9;
   c.save();
-  c.translate(mix(1180,fanX(i),sweep),mix(720,fanY(i)-(active?25:0),sweep)-bounce);
+  c.translate(mix(1180,fanX(i),sweep),mix(720,fanY(i)-(active?7:0),sweep)-bounce);
   c.scale(Math.max(.02,Math.abs(turn)),1);
   card(turn>0?null:id,0,0,w,fanAngle(i)+(1-t)*.44,glow);
   c.restore();

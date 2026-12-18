@@ -1,4 +1,4 @@
-import {c,colors as P,art,text,grad,rect,line,plaque,glint,ruleLine,cameo,disc} from './ink.js';
+import {c,colors as P,art,text,grad,rect,line,plaque,glint,ruleLine,cameo,disc,shade} from './ink.js';
 import {card} from '../cards/paintTickets.js';
 import {crewBook,destinations,terminus,stopCount} from '../data/conductors.js';
 import {ticket,suits,label} from '../cards/passengers.js';
@@ -64,12 +64,16 @@ function results(u,t) {
   text(title,0,0,112,grad(-55,110,P.cream,accent,won?'#cf6320':'#cb222c'),'center',620,'serif',900,2.5);
   c.restore();
   text(sub,mid,212,23,P.cream,'center',617,'italic',600);
-  const dy=won?279:261;
+  const dy=won?280:260;
   if(!won)line([[72,440],[594,440]],P.brass,1);
   for(let i=0;i<2;i++){
-    const cx=mid+(i?1:-1)*146;
-    text(i?profile.name.toUpperCase():'YOU',cx-47,dy,23,i?P.red:P.mint,'center',105);
-    text(s.points[i],cx+53,dy-1,52,P.cream,'center',100,'serif');
+    const cx=mid+(i?1:-1)*150;
+    const team=i?P.red:P.mint;
+    c.save();
+    shade('#03111bd9',8,3);
+    text(i?profile.name.toUpperCase():'YOU',cx-63,dy,30,team,'center',118);
+    text(s.points[i],cx+65,dy-1,won?78:69,P.cream,'center',123,'sans',900);
+    c.restore();
   }
   glint(mid,dy,17,accent);
   if(won){
@@ -79,15 +83,15 @@ function results(u,t) {
       const d=i-(ids.length-1)/2;
       card(id,mid+d*101,411+5*d*d,94,d*.092,P.gold);
     });
-    text('Hand '+(s.log.indexOf(best)+1)+'   ·   '+closingLine(best,'you')+'   vs   +'+best.rival.points,mid,510,24,P.gold,'center',545);
+    text('Hand '+(s.log.indexOf(best)+1)+'   ·   '+closingLine(best,'you')+'   vs   +'+best.rival.points,mid,512,27,P.gold,'center',566);
     text(final?'All '+stopCount(run)+' stations shine. A new line awaits.':'Brought home   ·   '+ids.map(id=>ticket(id).name).join(', '),
       mid,546,18,P.cream,'center',535);
   } else {
     text('LAST TRAIN     '+profile.name.toUpperCase()+'  +'+last.rival.points+'    /    YOU  +'+last.you.points,mid,463,18,P.cream,'center',578);
     const swing=s.log.reduce((a,b)=>a.margin<=b.margin?a:b);
-    text('Hand '+(s.log.indexOf(swing)+1)+'   ·   '+profile.name+' played '+closingLine(swing,'rival'),mid,503,24,accent,'center',594);
+    text('Hand '+(s.log.indexOf(swing)+1)+'   ·   '+profile.name+' played '+closingLine(swing,'rival'),mid,503,27,accent,'center',594);
     const fix=swing.lesson;
-    const tip=fix?'Try '+fix.move+'   ·   improve by '+fix.gain:
+    const tip=fix?fix.move+'   ·   gain '+fix.gain+' more':
       label(swing.reply)+' took '+swing.rival.taken.map(id=>ticket(id).name).join(', ')+'    /    '+swing.margin+' net';
     text(tip,mid,541,20,fix?P.mint:P.cream,'center',580);
   }

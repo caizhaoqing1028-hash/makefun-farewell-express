@@ -37,6 +37,8 @@ Skiff fishes for pairs. Ember leaps across the centre when a switch opens a four
 
 Reproduce the cover on journey 1957. Play hand slots 2, 4, 1 in succession. Trade Fern for Figaro at the right end. Rook has seen two Bells and has a Leaf 3. A Leaf 8 ends that route immediately. The rescued Bell 8 pulls through Bell 7 to a fourth car. Score 2 + 7 + 7 + 2 + 3 for a pair, against 8. Give up an 8 and get a 3 on the turn.
 
+The ticket stubs compare the same five keys with and without the trade. Key 5 changes from Fern (19 against 11) to Figaro (21 against 8). Key 1 stays Scarlet, but its margin jumps from −16 to +11 because the train changed. Each stub rechecks the exposed reserve and first whistle. These margins measure the current hand only. Both engines show the ticket and its stop, with the extra carriage marked on the train.
+
 ## Direction
 
 Painted 2D with hand-drawn railway hardware and articulated cards keeps ranks square to the camera, leaves room for a single continuous route and makes a transfer legible in a still. Different silhouettes carry every suit. A warm train of rescued spirits departs into daylight in victory. On a loss the night conductor puts the last lamp out, with the decisive fare still on the table.

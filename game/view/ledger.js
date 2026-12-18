@@ -16,7 +16,7 @@ function help(u) {
     heading('How to take a train','Seven hands. Win the most fare by bringing passengers home.');
     const captions=[
       ['1','READ THE RIGHT END','The other conductor pulls from the right to the first matching suit.','Their punched card is face up. Read the red route before you act.'],
-      ['2','SWAP A STOP  ·  OPTIONAL','Choose a ticket, then an equal number anywhere on the train.','Their new suit moves the stop. Spend one swap. You keep the old card.'],
+      ['2','SWAP A STOP  ·  OPTIONAL','Trade equal numbers. You keep the old card and move the stop.','Under each ticket, compare your net fare before → after the swap.'],
       ['3','PULL FROM THE LEFT','Choose a ticket. Take up to the first matching suit in your three cars.','Score all their numbers. No match? Take just the first car. Confirm with Depart.'],
       ['4','GIVE IT AWAY','The train turns. Your spent ticket is their first passenger next hand.','Play a nine now and you give away nine next. New passengers board in the middle.']
     ];
@@ -74,7 +74,7 @@ function logbook(u) {
     text(swap+ticket(f.play).name+' took '+names.join(', ')+letter,238,y,19,P.cream,'left',666);
     const response=profile.name+(f.diverted?' rerouted to ':' played ')+label(f.reply);
     const fix=f.lesson;
-    text(response+' · '+(fix?'Try '+fix.move+'  (improve by '+fix.gain+')':f.rival.taken.map(id=>ticket(id).name).join(', ')),
+    text(response+' · '+(fix?fix.move+' instead  (gain '+fix.gain+' more)':f.rival.taken.map(id=>ticket(id).name).join(', ')),
       238,y+22,16,fix?P.mint:P.soft,'left',666);
     text('+'+f.you.points+'   /   +'+f.rival.points,1008,y+10,21,f.margin>=0?P.mint:P.red);
   });

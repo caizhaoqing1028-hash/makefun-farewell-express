@@ -1,5 +1,5 @@
 import {canvas,W,H} from './ink.js';
-import {heldIndex,slot,keys} from '../rules/stageUndo.js';
+import {heldIndex,slot,keys,stage} from '../rules/stageUndo.js';
 import {switchCar,canTrade} from '../rules/switch.js';
 import {wakeSound} from '../fx/whistle.js';
 
@@ -77,6 +77,13 @@ export function connect(u,act,paint) {
     if(e.repeat)return;
     wakeSound();
     if(press||u.drag){if(k==='escape')cancel();return;}
+    // With a ticket selected, Enter must honour a highlighted switch just
+    // like a click. Clearing the hover first would punch the original ticket.
+    if((k==='enter'||k===' ')&&!u.modal&&!u.anim&&u.page==='table'&&
+        !u.focus&&u.pick!==null&&slot(u.hover)>=0&&stage(u).swapping) {
+      act(u.hover);
+      return;
+    }
     u.hover=null;
     if(k==='m'){act('mute');return;}
     if(u.anim)return;
