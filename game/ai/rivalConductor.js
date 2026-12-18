@@ -1,15 +1,48 @@
-import { ticket, suits } from '../cards/passengers.js';
+import { deck, ticket, suits } from '../cards/passengers.js';
 import { trades, switchCar } from '../rules/switch.js';
-import { pull } from '../rules/haulCombos.js';
+import { pull,firstWhistle } from '../rules/haulCombos.js';
 import { readHabits } from './readHabits.js';
 
 // Points, low fares to give away, breaking the other line, and express risk
 // have different weights for each conductor. Commit before Pip touches a card.
-export function announce({rail,crew,log,remaining,profile,seed}, options={}) {
+function risks(rail,crew,order,habit,playerSwaps,remaining,bond) {
+  // At the last stations, price the line we might leave open. Consider all
+  // unseen cards equally instead of sampling the player's actual draw.
+  const unknown=deck.filter(d=>!rail.includes(d.id)&&!crew.includes(d.id));
+  const rival=pull(rail,order,true);
+  const top=[];
+  for(const d of unknown) {
+    const second=firstWhistle(d.id,order)==='rival';
+    const left=second?rail.slice(0,6-rival.taken.length):rail;
+    const pip=pull(left,d.id,false,{bond});
+    const loss=!second && pip.taken.length+rival.taken.length>6 ?
+      rival.points-pull(rail.slice(pip.taken.length),order,true).points : 0;
+    const price=remaining>1?d.rank*.92:0;
+    top.push(pip.points+loss-price+(d.suit===habit.favorite?1.5:0));
+  }
+  top.sort((a,b)=>b-a);
+  // A smart player often has one way to interrupt a long pull. How costly
+  // would losing the back of the train be on the very next switch?
+  let risk=0;
+  if (playerSwaps) {
+    for(const id of rival.taken.slice(0,-1)){
+      const nr=ticket(id).rank;
+      if(unknown.some(d=>d.rank===nr&&d.suit===ticket(order).suit)) {
+        const alt=rail.slice();
+        alt[rail.indexOf(id)]=ticket(order).suit+nr;
+        risk=Math.max(risk,rival.points-pull(alt,order,true).points);
+      }
+    }
+  }
+  return .24*top[0]+.36*top[1]+.24*top[3]+.16*top[6]+.21*risk;
+}
+
+export function announce({rail,crew,log,remaining,profile,seed,playerSwaps,bond}, options={}) {
   const habit = readHabits(log);
   const swaps = options.randomAI || options.noSwitch ? [null] : trades(crew,rail);
   const candidates = [];
   const [brake,thrift,express,read] = profile.weights;
+  const look=options.simpleAI?0:[0,0,.24,.46,.72,.88,.97,1.14][profile.id];
   const guess = habit.favorite || ticket(log.at(-1)?.play)?.suit;
   for (const trade of swaps) {
     const changed = switchCar(crew,rail,trade);
@@ -39,5 +72,13 @@ export function announce({rail,crew,log,remaining,profile,seed}, options={}) {
     }
   }
   if (options.randomAI) return candidates[seed%candidates.length];
+  if (look) {
+    const floor=Math.max(...candidates.map(c=>c.value))-15*look;
+    const bands=candidates.filter(c=>c.value>=floor);
+    for (const option of bands) {
+      option.value-=look*risks(option.rail,option.crew,option.order,habit,playerSwaps,remaining,bond);
+    }
+    return bands.reduce((a,b)=>a.value>=b.value?a:b);
+  }
   return candidates.reduce((a,b)=>a.value>=b.value?a:b);
 }

@@ -7,6 +7,7 @@ import {stage} from '../rules/stageUndo.js';
 import {explainMove} from '../ai/planHint.js';
 import {engines,railRoutes,coaches,dragTicket,departMotion} from './carriages.js';
 import {fanX,fanY,deal,embers,clamp} from '../fx/dealFlipSnap.js';
+import {letters} from '../data/letters.js';
 
 function headboard(u,b,threat) {
   const {s,profile:p}=u;
@@ -42,13 +43,20 @@ function headboard(u,b,threat) {
   pip(move.suit,x+30,42,15);
   const trail=f?.rival||threat;
   const target=ticket(trail.stop);
-  const attacking=trail.matched?'to '+target.name:' · local';
-  text(p.name.toUpperCase()+'  pulls '+attacking,x+56,41,24,'#ffe6c1','left',395,'serif');
-  const why=f?.diverted?'Reserve played · '+s.backup.when:
-    f?.saved>0?'Cut short by '+ticket(f.trade?.held||f.play).name:s.reason;
+  const aim=threat.taken.at(-1);
+  const goal=ticket(aim).name;
+  const attacking=f?.diverted?'switches to '+label(f.reply):
+    f?.saved>0?'targets '+goal:trail.matched?'pulls to '+target.name:'takes '+target.name;
+  text(p.name.toUpperCase()+'  '+attacking,x+56,41,24,'#ffe6c1','left',395,'serif');
+  const why=f?.diverted?'Reserve fired   ·   '+s.backup.when:
+    f?.saved>0?'COUNTER   ·   '+threat.taken.length+' cars → '+trail.taken.length+'   /   −'+f.saved+' fare':
+    f?.saved<0?'Longer route   ·   gains '+(-f.saved):s.reason;
   text(why,x+22,73,18,P.red,'left',427);
   let note=s.habit.text||p.style;
-  if(s.backup) note=s.backup.when.replace('Play '+s.backup.mark,'Play '+suits[s.backup.mark].name)+'  →  '+label(s.backup.id)+' if stronger';
+  if(s.backup) note=s.backup.when+'  →  '+label(s.backup.id)+' if stronger';
+  if (s.habit.type==='read'&&s.reason.includes('counter')) {
+    note=s.habit.text+'   →   '+label(s.order)+(s.backup?'   /   '+s.backup.when+' → '+label(s.backup.id):'');
+  }
   text(note,x+22,99,16,P.soft,'left',430);
   cameo(p.id+1,1150,65,47,P.red);
   text('FARE',1233,36,14,P.red,'center',72,'sans',750,1.5);
@@ -93,35 +101,44 @@ function sidePanels(u,b,threat) {
 function itinerary(u,b) {
   const s=u.s;
   const f=b.f;
-  const price=s.remaining===1?'Last hand':f?'Give '+ticket(f.play).rank+' next':'';
   const score=f?.margin||0;
   const prefix=score>0?'+':'';
   const accent=f?score>0?P.mint:score<0?P.red:P.gold:P.gold;
   const x=258, w=764;
   plaque(x,405,w,76,'#071920f5',f?accent:P.brass,10);
-  if (f) {
+  if(u.banner?.until>performance.now()&&!u.modal) {
+    text(u.banner.msg,640,430,20,P.gold,'center',718,'serif');
+    text(s.lesson&&!s.log.length?'Pick a ticket  ·  Swap once  ·  Depart to confirm':'Select a card to preview the route.',640,460,17,P.cream);
+  } else if (f) {
     const trade=f.trade;
     const source=trade?ticket(s.rail[trade.at]):null;
     const play=ticket(f.play);
-    const detail=(trade?'Swap '+ticket(trade.held).name+' ⇄ '+source.name+'    →    ':'')+
-      'Play '+play.name+'   →   '+(f.you.matched?'Pull to '+ticket(f.you.stop).name:'Take first car');
+    const detail=(trade?'Swap '+ticket(trade.held).name+' ⇄ '+source.name+'   →   ':'')+
+      'Play '+play.name;
     const bonus=[f.saved>0?'BLOCK '+f.saved:'',f.you.express?'EXPRESS':'',
-      f.you.pair?'PAIR +3':'',f.you.run?'RUN +4':'',f.you.bond?'BOND +2':''].filter(Boolean);
-    text(u.hint?'HINT    '+explainMove(f,s.remaining):detail,x+22,428,21,P.cream,'left',579);
-    text([bonus.join('  ·  '),s.remaining===1?'FINAL CALL':
-      'Train turns  ·  '+u.profile.name+' gets '+play.rank+' next'].filter(Boolean).join('    /    '),
-      x+22,459,18,bonus.length?P.gold:P.soft,'left',578);
-    line([[x+615,416],[x+615,470]],P.brass,1);
-    text('NET',x+687,423,14,accent,'center',120,'sans',750,2.5);
-    text(prefix+score,x+687,454,35,accent,'center',128,'serif');
+      f.you.pair?'PAIR +3':'',f.you.run?'RUN +4':'',f.you.bond?'BOND +2':'',
+      f.mail.length?(f.refunds?'LETTER +'+f.refunds+' SWAP':'LETTER'):''].filter(Boolean);
+    const note=bonus.length?bonus.join('  ·  '):f.you.matched?'Pull to '+ticket(f.you.stop).name:'No match  ·  Take first car';
+    text(u.hint&&!u.drag&&!b.swapping&&b.active===u.pick?
+      (u.hint===1?'HINT   ':'ALT   ')+explainMove(f):detail,x+19,428,21,P.cream,'left',350);
+    text(note,x+19,459,19,bonus.length?P.gold:P.soft,'left',354);
+    line([[638,415],[638,471]],P.brass,1);
+    turnaround(f,s,646,411);
+    line([[901,415],[901,471]],P.brass,1);
+    text('NET',961,423,14,accent,'center',104,'sans',750,2.5);
+    text(prefix+score,961,454,35,accent,'center',105,'serif');
   } else {
-    text('Swap equal numbers. Pull to the first matching suit.',640,430,23,P.cream,'center',726,'serif');
-    text('Your ticket becomes their first car next hand.',640,459,19,P.gold,'center',705);
+    const last=s.log.at(-1);
+    const letter=last?.mail.length?letters[last.mail[0]]:null;
+    text(letter?'Letter delivered   ·   '+letter.title+'   ·   Press L':
+      (s.punches?'Swap equal numbers. ':'')+'Pull to the first matching suit.',640,430,23,P.cream,'center',726,'serif');
+    text(letter&&last.refunds?'+'+last.refunds+' swap restored. Choose your next ticket.':
+      'Your ticket becomes their first car next hand.',640,459,19,P.gold,'center',705);
   }
-  const ready=u.pick!==null && !b.swapping;
+  const ready=u.pick!==null && !b.swapping && !u.anim && !u.drag;
   const left=1044;
-  button(u,'commit',ready?'DEPART':'SELECT',left,405,211,76,ready?'gold':'off',
-    ready?'ENTER · PUNCH TICKET':'CHOOSE A CARD');
+  button(u,'commit',u.anim?'ROLLING':b.swapping?'SWAP':ready?'DEPART':'SELECT',left,405,211,76,ready?'gold':b.swapping?'signal':'off',
+    u.anim?'TICKETS PUNCHED':b.swapping?(u.drag?'RELEASE TO TRADE':'CLICK TO TRADE'):ready?'ENTER · PUNCH TICKET':'CHOOSE A CARD');
   const combos=f?.you;
   text('COMBOS',1150,517,17,P.gold,'center',192,'sans',750,2);
   for(const [i,[label,amount,active]] of [
@@ -138,7 +155,27 @@ function itinerary(u,b) {
   hit(u,'combos',left,502,209,135,'Combo guide');
   tool(u,'hint','Hint  H',1044,643,98);
   tool(u,'undo','Undo  Z',1150,643,104,u.history.length>0);
-  tool(u,'menu','Pause  ·  Esc',1044,683,210);
+  tool(u,'alt','Alt  A',1044,682,98);
+  tool(u,'menu','Pause  Esc',1150,682,104);
+}
+
+function turnaround(f,s,x,y) {
+  if(s.remaining===1){
+    text('FINAL FARE',x+126,y+12,15,P.gold,'center',211,'sans',750,2);
+    text((s.points[0]+f.you.points)+'   vs   '+(s.points[1]+f.rival.points),x+126,y+43,25,P.cream,'center',221,'serif');
+    return;
+  }
+  text('NEXT HAND   ·   TRAIN TURNS',x+125,y+12,14,P.gold,'center',237,'sans',750,1);
+  for(const [i,id] of [f.reply,f.play].entries()){
+    const pass=ticket(id);
+    const col=i?P.red:P.mint;
+    const cx=x+(i?170:88);
+    rect(cx-30,y+25,60,34,suits[pass.suit].pale,5,suits[pass.suit].ink,1);
+    text(pass.rank,cx-12,y+42,25,suits[pass.suit].ink,'center',24,'serif');
+    pip(pass.suit,cx+13,y+42,10,suits[pass.suit].ink);
+    text(i?'GIVE':'GET',x+(i?224:28),y+43,16,col,'center',46);
+  }
+  text('⇄',x+129,y+42,18,P.cream);
 }
 
 function hand(u,b,t) {

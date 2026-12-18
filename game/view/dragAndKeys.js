@@ -1,6 +1,6 @@
 import {canvas,W,H} from './ink.js';
 import {heldIndex,slot,keys} from '../rules/stageUndo.js';
-import {switchCar} from '../rules/switch.js';
+import {switchCar,canTrade} from '../rules/switch.js';
 import {wakeSound} from '../fx/whistle.js';
 
 function point(e) {
@@ -41,6 +41,7 @@ export function connect(u,act,paint) {
       (u.drag||Math.hypot(pt.x-press.x,pt.y-press.y)>6)) {
       const i=heldIndex(press.key);
       const id=switchCar(u.s.hand,u.s.rail,u.trade).hand[i];
+      u.banner=null;
       u.drag={...pt,i,id};
     }
     if(u.hover!==key||u.drag) {
@@ -55,7 +56,9 @@ export function connect(u,act,paint) {
     reset();
     if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);
     if(drag){
-      if(slot(target)>=0)act('trade:'+drag.i+':'+slot(target));
+      const seat=slot(target);
+      if(seat>=0 && !u.trade && u.s.punches>0 && canTrade(drag.id,u.s.rail[seat]))act('trade:'+drag.i+':'+seat);
+      else if(seat>=3)act('trade:'+drag.i+':'+seat);
       else if(p.x>=0&&p.x<=W&&p.y>=120&&p.y<493)act('hand:'+drag.i);
       else paint();
     } else if(target&&target===down)act(target);
@@ -64,8 +67,12 @@ export function connect(u,act,paint) {
   window.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
     const k=e.key.toLowerCase();
+    if(u.modal==='quick'&&(/^[0-9]$/.test(k)||k==='backspace')){
+      if(!e.repeat)act('train:'+k);
+      e.preventDefault();return;
+    }
     if(!['tab','enter',' ','escape','arrowleft','arrowup','arrowdown','arrowright',
-      'm','h','z','l','?','/','1','2','3','4','5',...keys.toLowerCase()].includes(k))return;
+      'm','h','a','z','l','?','/','1','2','3','4','5',...keys.toLowerCase()].includes(k))return;
     e.preventDefault();
     if(e.repeat)return;
     wakeSound();
@@ -96,6 +103,7 @@ export function connect(u,act,paint) {
     if(u.page!=='table')return;
     if(k==='l')act('log');
     if(k==='h')act('hint');
+    if(k==='a')act('alt');
     if(k==='z')act('undo');
     if(/^[1-5]$/.test(k))act('hand:'+(Number(k)-1));
     if(keys.includes(k.toUpperCase()))act('car:'+keys.indexOf(k.toUpperCase()));

@@ -14,7 +14,7 @@ export function onPlate(target,paint) {
 }
 
 export async function lightLamps() {
-  await Promise.all(['farewell','conductors','sun','moon','leaf','bell','valley','engines'].map(async name=>{
+  await Promise.all(['farewell','conductors','sun','moon','leaf','bell','valley','engines','homecoming','lastlight'].map(async name=>{
     const img=new Image();
     img.src='art/'+name+'.webp';
     await img.decode();

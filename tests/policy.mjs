@@ -6,7 +6,7 @@ import {crewBook} from '../game/data/conductors.js';
 import assert from 'node:assert/strict';
 
 const n = Number(process.argv[2] || 60);
-const variants = {normal:{},straight:{noTurn:true},fixed:{noSwitch:true},drift:{randomAI:true}};
+const variants = {normal:{},straight:{noTurn:true},fixed:{noSwitch:true},drift:{randomAI:true},noLetters:{noMail:true}};
 const pick = (type,s,opts)=>{
   if (type==='plan') return recommend(s,opts);
   const list = choices(s,opts);
@@ -26,6 +26,7 @@ function check(s) {
   }
 }
 for(const [kind,opts] of Object.entries(variants)) {
+  if(process.argv[3]&&process.argv[3]!==kind)continue;
   for(const type of ['random','highest','lowest','greedy','plan']) {
     if(kind!=='normal' && !['greedy','plan'].includes(type)) continue;
     let duels=0,delta=0,moves=0,swaps=0,express=0,block=0,miss=0,top=0,low=0,cross=0;

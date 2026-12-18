@@ -3,13 +3,13 @@ import {route} from './conductors.js';
 import {ticket} from '../cards/passengers.js';
 
 const storageKey='farewell.railway.v1';
-const empty=()=>({seen:[],runs:0,wins:0,met:[],lesson:false,last:null,best:0});
+const empty=()=>({seen:[],runs:0,wins:0,met:[],letters:[],lesson:false,last:null,best:0});
 
 export function readBook() {
   try {
     const raw=JSON.parse(localStorage.getItem(storageKey));
     if (!raw || !Array.isArray(raw.seen) || !raw.seen.every(ticket) || !Array.isArray(raw.met))return empty();
-    return {...empty(),...raw};
+    return {...empty(),...raw,letters:Array.isArray(raw.letters)?raw.letters:[]};
   } catch { return empty(); }
 }
 
@@ -21,6 +21,7 @@ export function keepBook(u) {
 export function recordTickets(u) {
   const s=u.s;
   u.book.seen=Array.from(new Set([...u.book.seen,...s.hand,...s.rail,s.order,s.backup?.id].filter(Boolean)));
+  u.book.letters=Array.from(new Set([...u.book.letters,...s.log.flatMap(f=>f.mail)]));
   if(!u.book.met.includes(s.foe))u.book.met.push(s.foe);
   if(!u.run.quick)u.saved=structuredClone(u.run);
   keepBook(u);
@@ -28,7 +29,7 @@ export function recordTickets(u) {
 
 export function randomSeed() {
   const [n]=crypto.getRandomValues(new Uint32Array(1));
-  return n;
+  return n%900000+100000;
 }
 
 export function startRun(foe,lesson=false,seed=randomSeed()) {

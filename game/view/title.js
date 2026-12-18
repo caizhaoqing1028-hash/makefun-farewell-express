@@ -50,6 +50,7 @@ export function title(u,t) {
     text(i<cleared?'HOME':i===4?'DAWN':'STOP '+(i+1),px,690,13,i<cleared?P.mint:P.cream,'center',112,'sans',700,1);
   }
   button(u,'album','PASSENGERS   '+u.book.seen.length+' / 36',932,641,297,50);
+  button(u,'mail','LETTERS   '+u.book.letters.length+' / 18',697,641,217,50);
   toggleAudio(u,1232,46);
-  text('8 conductors  ·  5 stops  ·  '+u.book.runs+' journeys home',1080,620,16,P.cream,'center',365);
+  text('8 conductors  ·  5 stops  ·  '+u.book.runs+' journeys home',971,617,18,P.cream,'center',468);
 }

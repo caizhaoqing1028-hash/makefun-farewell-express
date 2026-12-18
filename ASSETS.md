@@ -12,6 +12,8 @@ Original art direction and in-game graphics for Farewell Express. The painted pl
 | game/art/bell.webp | Nine scarlet passenger portraits |
 | game/art/moon.webp | Nine indigo passenger portraits |
 | game/art/leaf.webp | Nine jade passenger portraits |
+| game/art/homecoming.webp | Pipkin and Dew exchange a letter in the morning sun, victory |
+| game/art/lastlight.webp | Pip misses the last train in the rain, defeat |
 
 All suits, ticket frames, carriage wheels, controls, route marks and motion are drawn in the browser. The display uses installed system fonts. Web Audio oscillators and procedural noise provide the sound effects.
 

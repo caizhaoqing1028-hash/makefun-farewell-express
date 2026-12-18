@@ -14,12 +14,14 @@ Read the rival's exposed ticket, then look for its first matching suit from the 
 
 Drag onto an equal number to trade, or click a hand card and then a carriage. Click **Depart** to commit. The guided deal is available under **How to play**.
 
+For a repeatable match, choose **Quick duel**, type a train number from 0 through 999999, then pick a conductor or **Play journey**. A blank number deals a fresh game. Find the current number in the log. Each conductor has their own tendencies, and the same decisions reproduce the same line.
+
 | Keys | Action |
 | --- | --- |
 | 1 to 5 | Choose a card |
 | Q W E R T Y | Trade at a car from left to right |
 | Enter | Confirm a ticket or choose a focused button |
-| H / Z | Hint / undo |
+| H / A / Z | Stage a hint / compare an alternative / undo |
 | L / ? / M | Log / rules / sound |
 | Tab or arrows / Space / Esc | Navigate / select / cancel |
 

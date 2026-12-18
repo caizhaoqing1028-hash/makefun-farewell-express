@@ -1,5 +1,5 @@
 import {pull} from '../rules/haulCombos.js';
-import {ticket} from '../cards/passengers.js';
+import {ticket,suits} from '../cards/passengers.js';
 
 // Face-up contingency, selected before the player's decision. The conductor
 // can pivot once. Nothing here uses another card from either hand.
@@ -16,8 +16,8 @@ export function reserveFor(foe,crew,rail,order,habit,remaining,opts) {
   };
   const id = alternatives.sort((a,b)=>price(b)-price(a))[0];
   const mark = habit.favorite || ticket(rail[2]).suit;
-  const tags = {guard:'Right swap',express:'Express',habit:'Play '+mark,
-    switch:'Any swap',cheap:'Play 1–4',long:'Reach 3+',best:'Better pull'};
+  const tags = {guard:'Right swap',express:'Express',habit:'Play '+suits[mark].name,
+    switch:'Any swap',cheap:'Play 1–4',long:'Reach 3+',best:'Any play'};
   return {id,rule,mark,when:tags[rule]};
 }
 

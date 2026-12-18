@@ -9,7 +9,8 @@ Six passengers ride between the two engines. Each is a playing card. Each conduc
 1. Read the other conductor's punched ticket. It is locked. Look for the first matching suit from the right.
 2. Optionally trade one hand card for any car of the same number. This changes a stop, sometimes on the other side of the train. The rescued ticket is usable immediately.
 3. Send a hand card from the left. Take everyone up to and including the first matching suit, and score their fares. No matching signal means a local pickup of the first car only. The ticket you spent now rides as the new outside car.
-4. The rival pulls from the right, using the altered train. A ticket one rank away from its stop couples an extra car, even across the middle. This can steal a stop before the rival reaches it. Refill the middle after both trains have pulled. The outside tickets remain, and both players draw.
+4. The rival pulls from the right, using the altered train. A ticket one rank away from its stop couples an extra car, even across the middle. This can steal a stop before the rival reaches it. If the rival's suit counters yours, the rival pulls first. Otherwise Pip does. The cycle is Sun → Leaf → Bell → Moon → Sun.
+5. Refill the middle after both pulls. **Turn the train around.** The two tickets now ride at the opposite ends. Both players draw. Any equal-number trade before the next departure can change an outside passenger's identity but preserves that fare.
 
 The brake is also a weapon. Shorten a rival's run or take away an early stop on your side. Cashing a nine leaves an expensive passenger where a one would have been. The supply is finite but spent passengers can board again. The last departure is fixed. A tie is broken by rescued passengers and then the last unequal pull, with a replay for an exact draw.
 
@@ -24,7 +25,15 @@ Read left to right: Sun 2, Bell 3, Sun 6, Moon 5, Leaf 4, Bell 1. Pip holds Moon
 | Bell 8 | Moon 1 for Bell 1, send Bell 1 | 5 | 1 | +4 | Bell 1 |
 | Bell 8 | Leaf 2 for Sun 2, send Sun 2 | 11 | 1 | +10 | Sun 2 |
 
-Check the second departure, a run without the exchange, and one with an opponent who ignores public history before building the journey. Avoid hidden-card lookahead. A hint and a preview may only depend on public information plus the player's own hand. Undo ends when a ticket is punched.
+The moon line above fell from +4 to −5 without the switch. Turning the train reversed the choice between low and high tickets in controlled games. A hint and a preview use public information and the player's own hand. The rival sees public trades and plays, the train and its own crew. Undo ends when a ticket is punched.
+
+## The last post
+
+The 36 illustrated tickets have distinct suit and number combinations. Their powers follow the same visible rules. Each has a pen pal among the other 35. Bringing both home in the same duel unlocks one of 18 letters and refills a spent swap, up to the station limit. One rescued passenger can travel on to the next station. A matching pull of at least two cars in their suit earns two more fare there.
+
+There are eight conductors over five stops with three forks. A rival can have a second, visible reservation that activates on a declared trigger only if it improves their solo pull. Resolve priority and competing stops after that. The first rival has no backup.
+
+Reproduce the cover on journey 1957. Play hand slots 2, 4, 1 in succession. Trade Fern for Figaro at the right end. Rook has seen two Bells and has a Leaf 3. A Leaf 8 ends that route immediately. The rescued Bell 8 pulls through Bell 7 to a fourth car. Score 2 + 7 + 7 + 2 + 3 for a pair, against 8. Give up an 8 and get a 3 on the turn.
 
 ## Direction
 

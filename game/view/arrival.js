@@ -9,7 +9,7 @@ import {heading} from './ledger.js';
 
 function closingLine(f,side) {
   const p=f[side];
-  return ticket(p.id).name+(p.express?' · Express':p.pair?' · Pair':p.run?' · Run':f.diverted?' · Detour':' · Last call')+
+  return ticket(p.id).name+(p.express?' · Express':p.pair?' · Pair':p.run?' · Run':f.diverted&&side==='rival'?' · Detour':' · '+p.taken.length+' car'+(p.taken.length===1?'':'s'))+
     '  +'+p.points;
 }
 
@@ -20,10 +20,10 @@ function results(u,t) {
   const time=(t-u.endAt)/1000;
   const last=s.log.at(-1);
   const accent=won?P.gold:draw?P.cream:P.red;
-  c.drawImage(won?art.farewell:art.valley,0,0,1280,720);
+  c.drawImage(won?art.homecoming:art.lastlight,0,0,1280,720);
   if(won){
     const g=c.createLinearGradient(0,0,1280,0);
-    g.addColorStop(0,'#040f13f9');g.addColorStop(.47,'#07191ef0');g.addColorStop(.8,'#03131600');
+    g.addColorStop(0,'#040f1355');g.addColorStop(.335,'#031923e3');g.addColorStop(.557,'#03131600');
     rect(0,0,1280,720,g);
     embers(t,115,true);
     for(let i=0;i<68;i++){
@@ -36,15 +36,21 @@ function results(u,t) {
       c.restore();
     }
   }else{
-    rect(0,0,1280,720,grad(0,720,'#23091cca','#180f19af','#020911ee'));
-    cameo(profile.id+1,640,298,79,accent);
+    const g=c.createLinearGradient(0,0,900,0);
+    g.addColorStop(0,'#270b1aaf');g.addColorStop(.53,'#120b1899');g.addColorStop(.92,'#27071300');
+    rect(0,0,900,720,g);
+    for(let i=0;i<125;i++){
+      const y=(time*565+i*233)%777;
+      const x=(i*193-y*.21+1440)%1300;
+      line([[x,y],[x-4,y+20]],'#abd8ef39',1.1);
+    }
     last.rail.forEach((id,i)=>{
-      const x=193+148*i+(i>=3?154:0);
+      const x=74+104*i;
       const taken=last.rival.taken.includes(id);
-      card(id,x,302,96,(i-2.5)*.06,taken?P.red:last.you.taken.includes(id)?P.mint:null);
+      card(id,x,362,89,0,taken?P.red:last.you.taken.includes(id)?P.mint:null);
     });
   }
-  const mid=won?341:640;
+  const mid=won?315:334;
   const sub=won?(final?'The sun is up. Your own name fades from the last ticket.':
     'The lanterns of '+profile.station+' burn again.'):
     draw?'An even fare. The station calls for another duel.':
@@ -58,33 +64,36 @@ function results(u,t) {
   text(title,0,0,112,grad(-55,110,P.cream,accent,won?'#cf6320':'#cb222c'),'center',620,'serif',900,2.5);
   c.restore();
   text(sub,mid,212,23,P.cream,'center',617,'italic',600);
-  const dy=won?289:432;
+  const dy=won?279:261;
+  if(!won)line([[72,440],[594,440]],P.brass,1);
   for(let i=0;i<2;i++){
     const cx=mid+(i?1:-1)*146;
     text(i?profile.name.toUpperCase():'YOU',cx-47,dy,23,i?P.red:P.mint,'center',105);
-    text(s.points[i],cx+49,dy-1,58,P.cream,'center',102,'serif');
+    text(s.points[i],cx+53,dy-1,52,P.cream,'center',100,'serif');
   }
   glint(mid,dy,17,accent);
   if(won){
-    const ids=last.you.taken;
+    const best=s.log.reduce((a,b)=>a.margin>b.margin?a:b);
+    const ids=best.you.taken;
     ids.forEach((id,i)=>{
       const d=i-(ids.length-1)/2;
       card(id,mid+d*101,411+5*d*d,94,d*.092,P.gold);
     });
-    text(closingLine(last,'you')+'   •   '+s.riders[0]+' souls aboard',mid,510,24,P.gold,'center',605);
-    text(final?'All five stations shine. A new line awaits.':'Last pickup   ·   '+ids.map(id=>ticket(id).name).join(', '),
-      mid,546,18,P.cream,'center',620);
+    text('Hand '+(s.log.indexOf(best)+1)+'   ·   '+closingLine(best,'you')+'   vs   +'+best.rival.points,mid,510,24,P.gold,'center',545);
+    text(final?'All five stations shine. A new line awaits.':'Brought home   ·   '+ids.map(id=>ticket(id).name).join(', '),
+      mid,546,18,P.cream,'center',535);
   } else {
-    text(profile.name+'   ·   '+closingLine(last,'rival')+'   vs   your +'+last.you.points,mid,502,25,accent,'center',916);
+    text('LAST TRAIN     '+profile.name.toUpperCase()+'  +'+last.rival.points+'    /    YOU  +'+last.you.points,mid,463,18,P.cream,'center',578);
     const swing=s.log.reduce((a,b)=>a.margin<=b.margin?a:b);
-    text('Costliest hand '+(s.log.indexOf(swing)+1)+'    •    '+label(swing.reply)+' took '+swing.rival.taken.map(id=>ticket(id).name).join(', ')+'    /    '+swing.margin+' net',
-      mid,541,21,P.cream,'center',1060);
+    text('Hand '+(s.log.indexOf(swing)+1)+'   ·   '+profile.name+' played '+closingLine(swing,'rival'),mid,503,24,accent,'center',594);
+    text(label(swing.reply)+' took '+swing.rival.taken.map(id=>ticket(id).name).join(', ')+'    /    '+swing.margin+' net',
+      mid,541,20,P.cream,'center',580);
   }
   const go=won?(final?'JOURNEY HOME':run.quick?'NEW DUEL':'NEXT STATION'):draw?'REMATCH':'RETRY';
   button(u,won?(final?'home':run.quick?'quick':'route'):'retry',go,mid-193,578,386,65,'gold');
-  tool(u,'log','View log',mid-190,659,119);
-  tool(u,'retry','Replay',mid-60,659,118);
-  tool(u,'title','Title',mid+69,659,120);
+  tool(u,'log','View log',mid-221,659,125);
+  tool(u,'mail','Letters  '+s.log.flatMap(f=>f.mail).length,mid-83,659,160);
+  tool(u,'title','Title',mid+91,659,126);
 }
 
 export function crossroads(u,t) {
@@ -119,7 +128,9 @@ export function crossroads(u,t) {
 export function arrival(u,t) {
   if(u.page!=='home')return results(u,t);
   c.drawImage(art.farewell,0,0,1280,720);
-  rect(0,0,736,720,grad(0,720,'#03131ef2','#071b24e8','#050e13fc'));
+  const glow=c.createLinearGradient(0,0,907,0);
+  glow.addColorStop(0,'#03131ef2');glow.addColorStop(.6,'#071b24e8');glow.addColorStop(1,'#050e1300');
+  rect(0,0,907,720,glow);
   text('HOME',370,108,101,P.gold,'center',675,'serif',900,3);
   text('Pip hangs up the cap. At last, a ticket with no return.',370,211,26,P.cream,'center',675,'italic',600);
   ruleLine(108,258,519);

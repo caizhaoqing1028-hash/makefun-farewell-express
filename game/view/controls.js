@@ -6,11 +6,11 @@ export function hit(u,key,x,y,w,h,label,enabled=true) {
 }
 
 export function button(u,key,label,x,y,w,h,style='plain',shortcut='') {
-  const on=style!=='off';
+  const on=style!=='off'&&style!=='signal';
   const hot=hit(u,key,x,y,w,h,label,on);
-  const bright=style==='gold'||hot;
+  const bright=style==='gold'||style==='signal'||hot;
   const fg=bright?'#261906':on?P.cream:'#789090';
-  const edge=on?(bright?'#ffe59d':'#c59550'):'#567073';
+  const edge=bright?'#ffe59d':on?'#c59550':'#567073';
   c.save();c.translate(0,hot?-2:0);
   shade('#000b',8,5);
   plaque(x,y+3,w,h,'#422316','#392514',Math.min(11,h*.23));

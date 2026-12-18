@@ -1,10 +1,14 @@
+import {dealTime} from './fx/dealFlipSnap.js';
 import {connect} from './view/dragAndKeys.js';
 import {clearPlan,select,tradeAt,hint,undo,stage} from './rules/stageUndo.js';
 import {depart} from './rules/departure.js';
 import {readBook,keepBook,startRun,atStation,onward,mementos,recordTickets} from './data/journey.js';
 import {crewBook,route} from './data/conductors.js';
 import {sound,mute} from './fx/whistle.js';
-import {lightLamps,resize,rect,text,colors as P,plaque} from './view/ink.js';
+import {lightLamps,resize,text,colors as P,plaque,canvas} from './view/ink.js';
+import {label,ticket} from './cards/passengers.js';
+import {switchCar} from './rules/switch.js';
+import {forecast} from './rules/planAndPreview.js';
 import {focusRing} from './view/controls.js';
 import {title} from './view/title.js';
 import {table} from './view/table.js';
@@ -12,7 +16,7 @@ import {overlay} from './view/ledger.js';
 import {arrival,crossroads} from './view/arrival.js';
 
 const book=readBook();
-const u={page:'title',book,saved:book.last,muted:!!book.muted,targets:[],modal:null,
+const u={page:'title',book,saved:book.last,muted:!!book.muted,targets:[],modal:null,stack:[],
   focus:null,hover:null,shelf:0,guide:0,banner:null,anim:null};
 const status=document.getElementById('status');
 const now=()=>performance.now();
@@ -23,6 +27,32 @@ function say(msg,ms=2200) {
   status.textContent=msg;
 }
 
+function describe() {
+  const {s,profile,modal,page}=u;
+  const summaries={title:'Farewell Express. Enter to start. Press ? for rules.',
+    route:'Choose next station and passenger.',home:'Home. All five stations reached.'};
+  let state=modal?'Open '+modal:summaries[page];
+  if(!state && page==='result')state=({win:'Victory',loss:'Defeat',draw:'Draw'})[s.result]+
+    '. You '+s.points[0]+', '+profile.name+' '+s.points[1]+'.';
+  if(modal==='quick')state+=' · Train '+(u.trainNo||'random');
+  if(!state && page==='table'){
+    const board=switchCar(s.hand,s.rail,u.trade);
+    const name=id=>label(id)+' '+ticket(id).name;
+    state='Hand '+(s.hands-s.remaining+1)+' of '+s.hands+'. You '+s.points[0]+', '+profile.name+' '+s.points[1]+
+      '. Locked '+name(s.order)+'. '+(s.backup?'Reserve '+name(s.backup.id)+' on '+s.backup.when+'. ':'')+
+      'Train: '+board.rail.map(name).join(', ')+'. Tickets: '+board.hand.map(name).join(', ')+
+      '. Swaps '+(s.punches-Number(!!u.trade))+'.';
+    if (u.pick!==null) {
+      const f=forecast(s,{trade:u.trade,play:board.hand[u.pick]});
+      state+=' Play '+name(f.play)+'. You gain '+f.you.points+', '+profile.name+' gains '+f.rival.points+
+        '. Net '+f.margin+'.'+(s.remaining>1?' Give '+label(f.play)+' next.':'');
+    }
+    if(u.anim)state='Departing. '+state;
+  }
+  canvas.setAttribute('aria-label',state+' Sound '+(u.muted?'off.':'on.'));
+  status.textContent=u.banner?.until>now()?u.banner.msg:state;
+}
+
 function paint(t=now()) {
   u.targets=[];
   if(u.page==='title')title(u,t);
@@ -31,8 +61,8 @@ function paint(t=now()) {
   else arrival(u,t);
   if(u.modal)overlay(u);
   focusRing(u);
-  if (u.banner?.until>t) {
-    const y=u.page==='table'&&!u.modal?124:18;
+  if (u.banner?.until>t && u.page!=='table') {
+    const y=18;
     const w=Math.min(995,Math.max(340,u.banner.msg.length*10+56));
     plaque(640-w/2,y,w,40,'#04141afa',P.gold);
     text(u.banner.msg,640,y+20,18,P.cream,'center',w-22);
@@ -44,7 +74,7 @@ function begin(run) {
   u.run=structuredClone(run);
   u.s=atStation(u.run);
   u.profile=crewBook[u.s.foe];
-  u.modal=null;u.page=u.s.result?'result':'table';
+  u.modal=null;u.stack=[];u.page=u.s.result?'result':'table';
   u.dealtAt=now();u.endAt=now();
   recordTickets(u);
   sound('deal');
@@ -53,7 +83,7 @@ function begin(run) {
   } else if (!u.s.log.length)say(u.profile.story,3700);
 }
 
-function start(continueRun) {
+function start(continueRun,number) {
   if(continueRun&&u.saved) {
     try { begin(u.saved);return; } catch {
       u.page='title';u.saved=null;
@@ -61,7 +91,7 @@ function start(continueRun) {
       return;
     }
   }
-  begin(startRun(null,!u.book.lesson));
+  begin(startRun(null,number===undefined&&!u.book.lesson,number));
   u.book.lesson=true;keepBook(u);
 }
 
@@ -94,22 +124,22 @@ function finish(t) {
     }
     sound(after.result);
   } else {
-    u.dealtAt=t-380;
+    u.dealtAt=t-dealTime.returnOffset;
     sound('deal');
   }
   recordTickets(u);
+  describe();
 }
 
 function showModal(name) {
-  u.previous=u.modal;
+  if(u.modal)u.stack.push(u.modal);
   u.modal=name;
   if(name==='rules')u.guide=0;
 }
 
 function back() {
   if (u.modal) {
-    u.modal=u.previous;
-    u.previous=null;
+    u.modal=u.stack.pop()||null;
   } else if (u.page==='route')u.page='result';
   else if (u.page==='table') {
     if(u.history.length)undo(u);
@@ -121,7 +151,7 @@ function toTitle() {
   if(u.page==='home'||(!u.run?.quick&&u.s?.result==='win'&&u.run?.leg===4)) {
     u.saved=null;keepBook(u);
   }
-  u.modal=null;u.page='title';clearPlan(u);
+  u.modal=null;u.stack=[];u.page='title';clearPlan(u);
 }
 
 function act(key) {
@@ -129,14 +159,14 @@ function act(key) {
   u.focus=null;u.hover=null;u.banner=null;
   if (action==='mute') {
     u.muted=!u.muted;mute(u.muted);u.book.muted=u.muted;
-    keepBook(u);sound('tap');paint();return;
+    keepBook(u);sound('tap');describe();paint();return;
   }
   if(u.anim)return;
   if(!['commit','start','hand','trade','car'].includes(action))sound('tap');
   switch(action) {
     case 'start': start(true);break;
-    case 'fresh':showModal('fresh');break;
-    case 'replace':start(false);break;
+    case 'fresh':u.pendingSeed=undefined;showModal('fresh');break;
+    case 'replace':start(false,u.pendingSeed);break;
     case 'practice':begin(startRun(0,true,776));break;
     case 'rules':showModal('rules');break;
     case 'combos':showModal('rules');u.guide=1;break;
@@ -147,11 +177,27 @@ function act(key) {
       showModal('inspect');break;
     case 'menu':showModal('menu');break;
     case 'album':showModal('album');break;
+    case 'mail':
+      u.letter=u.s?.log.flatMap(f=>f.mail).at(-1)??u.book.letters.at(-1)??0;
+      showModal('mail');break;
+    case 'penpal':u.letter=Number(arg);showModal('mail');break;
+    case 'envelope':u.letter=Number(arg);break;
+    case 'letter':u.letter=(u.letter+Number(arg)+18)%18;break;
     case 'shelf':u.shelf=Number(arg);break;
     case 'inspect':u.inspect=arg;showModal('inspect');break;
     case 'quick':
-      if(arg!==undefined)begin(startRun(Number(arg)));
-      else showModal('quick');
+      if(arg!==undefined)begin(startRun(Number(arg),false,u.trainNo?Number(u.trainNo):undefined));
+      else {u.trainNo='';showModal('quick');}
+      break;
+    case 'erase':u.trainNo='';break;
+    case 'line':
+      u.pendingSeed=Number(u.trainNo);
+      if (u.saved)showModal('fresh');
+      else start(false,u.pendingSeed);
+      break;
+    case 'train':
+      if(arg==='backspace')u.trainNo=u.trainNo.slice(0,-1);
+      else if(u.trainNo.length<6)u.trainNo+=arg;
       break;
     case 'hand':select(u,Number(arg));sound('tap');break;
     case 'trade':
@@ -165,10 +211,12 @@ function act(key) {
     }
     case 'commit':commit();break;
     case 'hint':hint(u);break;
+    case 'alt':hint(u,1);break;
     case 'undo':undo(u);sound('undo');break;
     case 'retry':begin({...u.run,moves:[]});break;
     case 'title':toTitle();break;
     case 'route':
+      if(arg!==undefined){u.nextFoe=Number(arg);break;}
       u.page='route';u.nextFoe=route[u.run.leg+1][0];u.guest=mementos(u.s)[0];break;
     case 'guest':u.guest=arg;break;
     case 'travel':begin(onward(u.run,u.nextFoe,u.guest));break;
@@ -176,14 +224,13 @@ function act(key) {
     case 'back':
     case 'escape':back();break;
   }
-  if(action==='route'&&arg!==undefined)u.nextFoe=Number(arg);
-  paint();
+  describe();paint();
 }
 
 let frameTime=0;
 function frame(t) {
   if(u.anim&&t-u.anim.start>(u.anim.after.result?1090:1410))finish(t);
-  if(t-frameTime>=(u.drag||u.anim||u.swap&&t-u.swap.start<350||t-u.dealtAt<700?10:32)){
+  if(t-frameTime>=(u.drag||u.anim||u.swap&&t-u.swap.start<350||t-u.dealtAt<dealTime.full?10:32)){
     frameTime=t;paint(t);
   }
   requestAnimationFrame(frame);
@@ -195,7 +242,7 @@ try {
   window.addEventListener('resize',()=>{resize();paint();});
   document.getElementById('arrival').remove();
   connect(u,act,paint);
-  paint();
+  describe();paint();
   requestAnimationFrame(frame);
 } catch(error) {
   const el=document.getElementById('arrival');

@@ -2,6 +2,7 @@ import {c,line,disc,glint,colors} from '../view/ink.js';
 import {card} from '../cards/paintTickets.js';
 
 export const clamp = (x,a=0,b=1)=>Math.max(a,Math.min(x,b));
+export const dealTime = {full:660,returnOffset:380};
 export const smooth = x=>clamp(x)**2*(3-2*clamp(x));
 export const mix = (a,b,t)=>a+(b-a)*t;
 export const carX = i=>277.5+145*i;
